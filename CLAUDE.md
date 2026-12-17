@@ -6,7 +6,8 @@ auf der Arbeit – als HTML/CSS/JavaScript, die im **Chrome-Kiosk-Modus** offlin
 Die eyefactive AppSuite wird **nicht mehr** verwendet (Gründe: `docs/ENTSCHEIDUNGEN.md`).
 
 Vorgeschichte und alle Erkenntnisse: `docs/VERLAUF.md`.
-Hardware und Startbefehle: `docs/TISCH.md`. Aufgaben: `docs/OFFENE-PUNKTE.md`.
+Hardware und Startbefehle: `docs/TISCH.md`. Aufgaben und Fahrplan: `docs/OFFENE-PUNKTE.md`.
+Kiosk-Einrichtung (Windows abschotten): `docs/KIOSK.md`. Warum was so ist: `docs/ENTSCHEIDUNGEN.md`.
 
 ## Arbeitsweise (WICHTIG – vom Nutzer so gewünscht)
 - **Nichts eigenmächtig ändern.** Änderungen erst vorschlagen und klären,
@@ -16,6 +17,19 @@ Hardware und Startbefehle: `docs/TISCH.md`. Aufgaben: `docs/OFFENE-PUNKTE.md`.
   ausführliche, verständliche deutsche Kommentare; Aufbau erklären.
 - Qualität "wie von einem Profi": logisch, sicher, performant. Nach jeder Änderung testen
   und sich selbst prüfen (Tests + Sichtkontrolle per Bildschirmfoto).
+
+## Zusammenarbeit und Git
+- **Zwei Entwickler**, jeder mit eigenem Claude-Code-Chat und **eigenem Claude-Branch**.
+  Gemeinsamer Stand ist immer `main` + die Doku in `docs/`.
+- **Vor Arbeitsbeginn** den aktuellen `main` holen und den eigenen Branch darauf aufsetzen.
+- In `docs/OFFENE-PUNKTE.md` hinter den Punkt **[in Arbeit: Name]** schreiben, bevor man
+  anfängt, damit nicht beide Chats dieselben Dateien ändern.
+- **Nach Freigabe** darf Claude anlegen/ändern, committen, pushen und einen **Pull Request nach
+  `main`** erstellen. **Mergen nur ein Mensch.** Kein Force-Push auf fremde Branches.
+- Ein Commit pro freigegebenem, getestetem Schritt; Commit-Nachrichten auf Deutsch.
+- Jeder Pull Request aktualisiert die Doku mit (`ENTSCHEIDUNGEN.md`, `OFFENE-PUNKTE.md`,
+  bei Bedarf `VERLAUF.md`), wenn sich Entscheidungen oder der Stand geändert haben –
+  so hat der andere Chat nach dem Merge denselben Wissensstand.
 
 ## Zielumgebung
 - Tisch-PC: ZOTAC ZBOX, Windows 10, NVIDIA RTX 3060 (+ Intel UHD 630), **3840 × 2160**.
@@ -53,7 +67,7 @@ Details: `tests/LIESMICH.md`. Neue Regeln → neue Tests in `regeln_test.js`.
 spiele/monopoly/   Monopoly (fertige Basis, siehe spiele/monopoly/LIESMICH.txt)
 werkzeuge/         touchtest.html (Multitouch-Testseite)
 tests/             Regel-, Zufalls- und Browsertests
-docs/              Verlauf, Tisch/Hardware, Entscheidungen, offene Punkte
+docs/              Verlauf, Tisch/Hardware, Kiosk, Entscheidungen, offene Punkte
 ```
 
 ## Datenschutz

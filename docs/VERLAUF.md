@@ -108,3 +108,17 @@ Architektur und Qualität:
 - **Backend (Java)** nur sinnvoll für mehrere Geräte, Bestenlisten, dauerhafte Speicherung –
   dann als lokaler Webserver (z. B. Javalin) auf `localhost`, Frontend bleibt HTML/JS.
 - **Eigene Startoberfläche** als Ersatz für die AppSuite (HTML im Kiosk oder Electron).
+
+## 10. Folgechat (17.12.2026) – Bestandsaufnahme und Kiosk-Konzept
+- Repo vollständig gelesen und geprüft: Regeltests 55/55, 1500 Zufallspartien ohne Fehler,
+  Browser-Funktionstest 4/4 bestanden. Gefundene Auffälligkeiten → `docs/OFFENE-PUNKTE.md`.
+- Frage „HTML oder Electron?“: **HTML bleibt.** Abschotten muss Windows leisten, nicht die App.
+- Kiosk: **Variante A** (Edge, Windows „Zugewiesener Zugriff“) wird zuerst getestet,
+  Variante B (Chrome statt Desktop in eigenem Konto) ist Rückfall. Anleitung: `docs/KIOSK.md`.
+- Offene Kernfrage: Edge-Kiosk läuft vermutlich InPrivate → Spielstände nach Neustart weg?
+  Speichern in eigene Dateien kann der Browser nicht; Alternativen: Variante B oder kleiner
+  lokaler Server. Entscheidung nach dem Vorab-Test.
+- Eingabefelder sind erlaubt – mit eigener, zum Spieler gedrehter Bildschirmtastatur.
+- Startoberfläche: interaktiv und verspielt wie die AppSuite-Startansichten, eigenes Design.
+  Nutzer liefert Fotos/Videos → Design-Entwurf → erste Version.
+- Zusammenarbeit: zweiter Entwickler mit eigenem Claude-Chat und Branch; Regeln in `CLAUDE.md`.

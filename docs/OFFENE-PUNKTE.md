@@ -1,28 +1,81 @@
 # Offene Punkte
 
 Reihenfolge = Vorschlag. Vor jeder Umsetzung: Vorschlag machen, Freigabe abwarten.
+Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLAUDE.md`,
+„Zusammenarbeit und Git“), damit nicht zwei Chats dasselbe anfassen.
 
-## Als Nächstes
-- [ ] **Touch-Test in Chrome auf dem Tisch** (`werkzeuge/touchtest.html` per Kiosk-Befehl):
-      Wie viele Finger gleichzeitig? Kommen Pointer Events an? Ergebnis in `docs/TISCH.md` eintragen.
-- [ ] **Monopoly auf dem Tisch** per Kiosk-Befehl testen (ohne AppSuite), länger als 5 Minuten.
-- [ ] **Eigene Startoberfläche** („Übersicht“) als Ersatz für die AppSuite: große Kacheln für
-      Spiele/Info/Whiteboard; Spiele öffnen und per „Zurück zur Übersicht“ zurückkehren.
-      Klären: reine HTML-Seite im Kiosk (Spiele als Unterseiten, Rückkehr per Link) oder Electron.
-      Achtung: wenn die Spiele von der Übersicht aus geöffnet werden, muss „Zurück zur Übersicht“
-      zur Übersicht navigieren statt `window.close()` aufzurufen.
-- [ ] Mit der IT: Autostart und Windows-Kiosk einrichten.
+## Fahrplan Startoberfläche (Stand 17.12.)
+1. [ ] **Vorab-Test am Tisch** nach `docs/KIOSK.md`, Schritt 1 (Nutzer): Startet Edge-Kiosk eine
+       `file://`-Seite? Bleibt der Monopoly-Spielstand nach Neustart erhalten? Ergebnis in die
+       Tabelle in `docs/KIOSK.md` → danach Entscheidung Variante A/B bzw. lokaler Server.
+2. [ ] **Fotos/Videos** der AppSuite-Startansichten als Vorlage (Nutzer).
+3. [ ] **Design-Entwurf** der Startoberfläche gemeinsam erarbeiten, Freigabe abwarten.
+4. [ ] **Erste Version**: Startbildschirm bis Einbindung der vorhandenen Apps/Spiele.
+       Vorher die Fragen unten (Abschnitt „Vor der Startoberfläche zu klären“) beantworten.
+5. [ ] Kiosk endgültig einrichten (`docs/KIOSK.md`, Schritte 2–4), mit der IT abstimmen.
+
+## Weitere Tischtests
+- [ ] **Touch-Test in Chrome/Edge auf dem Tisch** (`werkzeuge/touchtest.html`):
+      Wie viele Finger gleichzeitig? Kommen Pointer Events an? Bildschirm-Faktor
+      (Windows-Skalierung, z. B. 150 %)? Ergebnis in `docs/TISCH.md` eintragen.
+- [ ] **Monopoly auf dem Tisch** im Kiosk testen, länger als 5 Minuten.
+- [ ] **Schrift prüfen**: Monopoly nutzt zuerst „Arial Narrow“ – die gibt es auf Windows 10 nur
+      mit Office. Fehlt sie, wird Segoe UI genommen (breiter) → Straßennamen auf Überlauf prüfen.
+
+## Vor der Startoberfläche zu klären (mit Empfehlung, noch nicht entschieden)
+1. **HTML oder Electron?** → entschieden: HTML (siehe ENTSCHEIDUNGEN Nr. 11).
+2. **Ordnerstruktur:** Empfehlung `start.html` im Hauptordner, daneben `gemeinsam/` (CSS/JS),
+   `spiele/…`, `apps/…` (Info, Whiteboard), `werkzeuge/`. Jede App eigener Namensraum
+   (`window.START`, `window.KICKER` …).
+3. **Gemeinsame Hilfsdateien teilen oder kopieren?** Empfehlung: teilen über `gemeinsam/`
+   (`esc()`, Touch-Auswertung, Navigation, Speichern, Bildschirmtastatur) – klassische Skripte
+   mit relativem Pfad funktionieren auch über `file://`. Monopoly vorerst **nicht** umbauen,
+   später als eigener Schritt mit vollem Testlauf.
+4. **Navigation:** Empfehlung: Browser startet einmal mit `start.html`; Apps wechseln mit
+   `location.replace('../../start.html')` (kein Verlauf). Nur wenn eine App direkt gestartet
+   wurde, ruft „Zurück“ `window.close()` auf.
+5. **Ausgang aus der Übersicht:** Empfehlung: kein sichtbarer Schließen-Knopf; Admins kommen
+   per Tastatur (Strg+Alt+Entf). Optional versteckte Admin-Geste für Neu laden/Diagnose.
+6. **Speicher-Schlüssel:** Alle `file://`-Seiten teilen sich einen `localStorage` →
+   Empfehlung: Präfixe wie `suite.<app>.…` (Monopoly-Schlüssel kann bleiben).
+7. **Inhalt der Startoberfläche:** Welche Kacheln? Platzhalter „kommt bald“ oder ausblenden?
+   Ausrichtung bei Spielern rundum? → nach den Fotos im Design-Entwurf klären.
+8. **Git-Ablauf** → entschieden, siehe `CLAUDE.md`.
+9. **Testen ohne Tisch:** Claude testet mit Node, Playwright (nachgestellte Touch-Ereignisse) und
+   4K-Bildschirmfotos; für jeden Schritt eine kurze Checkliste für den echten Tisch.
+10. **Windows-Skalierung** beim Touch-Test notieren (siehe oben).
+11. **Schrift** für die ganze Suite festlegen (Empfehlung: Segoe UI, ist auf Windows vorhanden).
+12. **Chrome/Edge-Startoptionen** (z. B. `--disable-pinch`, `--noerrdialogs`,
+    `--disable-session-crashed-bubble`, `--autoplay-policy=no-user-gesture-required`, `--lang=de`)
+    – nach Freigabe.
+13. **Namen:** Titel „Spielname“ in Monopoly ersetzen? Anzeigename der Suite (z. B. „SueperSuite“)?
+
+## Bekannte Auffälligkeiten im Code (nur notiert – nicht ohne Freigabe beheben)
+- `spiele/monopoly/LIESMICH.txt` beschreibt noch Start über XStarter und Pfad `C:/Spiele/monopoly/`;
+  README nennt `C:/Spiele/SueperSuite/…`. Kommentare in `main.js` („XStarter kehrt zur
+  AppSuite zurück“) und `touchtest.html` ebenso veraltet.
+- `werkzeuge/touchtest.html` nutzt `click` und feste `px`-Größen (auf 4K sehr klein).
+- Monopoly `Spiel._pruefeZustand`: prüft `sitz`, Karten-IDs im Stapel, Aufbau von
+  Versteigerung/Handel nicht → ein solcher kaputter Stand könnte die Anzeige stören.
+- Spielende: bankrotte Spieler stehen in Sitzreihenfolge statt in der Reihenfolge des Ausscheidens.
+- Zeitlimit läuft weiter, während das Menü offen ist.
+- Während eine Karte angezeigt wird (bis 9 s), sind die Eingaben aller Spieler gesperrt.
+- Würfel kann jeder antippen, nicht nur der Spieler am Zug (vermutlich gewollt – bestätigen).
+- `knopf()` übernimmt den Text absichtlich als HTML (für `<br>`) – nie Daten ohne `esc()` hineingeben.
+- Meldungen („Los geht's!“) verdecken kurz die äußeren Felderreihen des Bretts.
 
 ## Monopoly
 - [ ] Im Spielmenü „Pausieren und zur Übersicht“ (Spielstand behalten). Bisher nur auf dem Startbildschirm.
 - [ ] **Protokoll der letzten Aktionen in der Brettmitte** (vom Nutzer für später vorgemerkt).
 - [ ] Eigene Straßennamen und Spieltitel (Platzhalter „Spielname“ in `js/anzeige.js`).
 - [ ] Optional: die vier Vereinfachungen wie im Original (siehe `docs/ENTSCHEIDUNGEN.md`).
-- [ ] Optional: Spielernamen per Bildschirmtastatur statt Farbnamen.
+- [ ] Optional: Spielernamen über die eigene Bildschirmtastatur statt Farbnamen.
+- [ ] Wenn die Startoberfläche steht: „Zurück zur Übersicht“ navigiert zur Übersicht statt `window.close()`.
 
 ## Weitere Anwendungen
+- [ ] **Bildschirmtastatur** als gemeinsamer Baustein (zum Spieler gedreht).
 - [ ] **Tischkicker** (Canvas, Multitouch, ohne Backend): erst eine Stange per Finger,
       dann Ball/Banden, dann Kollision und Tore.
 - [ ] **Whiteboard** (Canvas, mehrere Finger gleichzeitig zeichnen).
 - [ ] **Info-Anwendung** (Termine, Speiseplan, Ansprechpartner, Lageplan).
-- [ ] Idle-Bildschirm / Bildschirmschoner, wenn niemand den Tisch benutzt.
+- [ ] Idle-Bildschirm / Rückkehr zur Startseite, wenn niemand den Tisch benutzt.
