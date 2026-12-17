@@ -72,6 +72,10 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
 - [ ] Optional: Spielernamen über die eigene Bildschirmtastatur statt Farbnamen.
 - [ ] Wenn die Startoberfläche steht: „Zurück zur Übersicht“ navigiert zur Übersicht statt `window.close()`.
 
+## Schach
+- [ ] **Schach (3D, von Niko) offline-fähig machen**: three.js lokal statt aus dem Internet,
+      klassisches Skript statt ES-Modul (`spiele/schach/`). **[in Arbeit: Niko]**
+
 ## Weitere Anwendungen
 - [ ] **Bildschirmtastatur** als gemeinsamer Baustein (zum Spieler gedreht).
 - [ ] **Tischkicker** (Canvas, Multitouch, ohne Backend): erst eine Stange per Finger,
