@@ -122,3 +122,12 @@ Architektur und Qualität:
 - Startoberfläche: interaktiv und verspielt wie die AppSuite-Startansichten, eigenes Design.
   Nutzer liefert Fotos/Videos → Design-Entwurf → erste Version.
 - Zusammenarbeit: zweiter Entwickler mit eigenem Claude-Chat und Branch; Regeln in `CLAUDE.md`.
+
+## 11. Schach (17.12.2026)
+- Niko bringt ein eigenes 3D-Schach mit (eine HTML-Datei, three.js aus dem Internet als ES-Modul).
+- Erst unverändert übernommen, dann offline-fähig gemacht: three.js 0.160.0 lokal
+  (`build/three.min.js`, unverändert) und `RoomEnvironment` als klassisches Skript;
+  der Spielcode steht jetzt in einer sofort ausgeführten Funktion statt in einem Modul.
+- Geprüft mit Playwright über `file://` bei blockiertem Netzwerk, 4K: keine Netzwerkanfragen,
+  keine Fehler, Touch-Züge e2–e4 / e7–e5 funktionieren; fehlt der Ordner `bibliothek/`,
+  erscheint sofort ein Hinweis. Offene Punkte → `docs/OFFENE-PUNKTE.md`, Abschnitt Schach.

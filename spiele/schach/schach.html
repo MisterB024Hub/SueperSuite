@@ -73,21 +73,33 @@
   .promo-row .n{font-size:2.4rem}
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:4rem;color:#cdbb98;background:#14100c}
 </style>
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-} }
-</script>
+<!-- 3D-Bibliothek three.js (Version 0.160.0) – liegt LOKAL im Ordner bibliothek/,
+     damit das Spiel ohne Internet läuft. Klassische Skripte (kein type="module"),
+     weil ES-Module über file:// nicht funktionieren.
+     three.min.js legt das globale Objekt window.THREE an;
+     RoomEnvironment.js hängt THREE.RoomEnvironment daran (Reihenfolge wichtig!). -->
+<script src="bibliothek/three.min.js"></script>
+<script src="bibliothek/RoomEnvironment.js"></script>
 </head>
 <body>
 <div id="loading">Lade 3D-Schach …</div>
 <script>
-  // Hinweis, falls die 3D-Bibliothek nicht geladen werden kann (z. B. ohne Internet)
-  setTimeout(function () {
-    var l = document.getElementById('loading');
-    if (l) l.innerHTML = 'Die 3D-Grafik konnte nicht geladen werden.<br>Bitte Internetverbindung des Tisches prüfen.';
-  }, 12000);
+  // Hinweis, falls die 3D-Grafik nicht startet.
+  // Fall 1: Die Bibliothek fehlt (Ordner bibliothek/ nicht mitkopiert) → sofort melden.
+  // Fall 2: Das Spiel bricht beim Start ab (z. B. kein WebGL) → dann wird der
+  //         Lade-Hinweis nie entfernt; nach 12 s zeigen wir deshalb eine Meldung.
+  (function () {
+    var meldung = 'Die 3D-Grafik konnte nicht gestartet werden.<br>' +
+                  'Bitte prüfen, ob der Ordner „bibliothek“ neben schach.html liegt.';
+    if (!window.THREE || !window.THREE.RoomEnvironment) {
+      document.getElementById('loading').innerHTML = meldung;
+      return;
+    }
+    setTimeout(function () {
+      var l = document.getElementById('loading');
+      if (l) l.innerHTML = meldung;
+    }, 12000);
+  })();
 </script>
 
 <!-- Einstellungen vor dem Spiel -->
@@ -129,9 +141,19 @@
   <div class="card" id="over-bottom"></div>
 </div>
 
-<script type="module">
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+<script>
+/* Früher war dies ein ES-Modul (<script type="module"> mit "import").
+   Jetzt ein klassisches Skript. Damit sich alles wie vorher verhält:
+   - Der ganze Spielcode steht in einer Funktion, die sofort ausgeführt wird
+     ( (function () { ... })(); ). So bleiben alle Variablen "privat" wie
+     in einem Modul und kollidieren nicht mit anderen Skripten.
+   - 'use strict' schaltet den strengen Modus ein – Module haben ihn immer.
+   - THREE und RoomEnvironment kommen aus dem globalen Objekt window.THREE,
+     das die Dateien in bibliothek/ angelegt haben. */
+(function () {
+'use strict';
+const THREE = window.THREE;
+const RoomEnvironment = THREE.RoomEnvironment;
 
 /* =========================================================
    SCHACHREGELN
@@ -982,6 +1004,7 @@ rebuild3D(); setView(view2D); updateUI(); updateClocks();
 $('loading').remove();
 openSetup(false);
 requestAnimationFrame(loop);
+})(); // Ende der Funktion, die den ganzen Spielcode umschließt
 </script>
 </body>
 </html>

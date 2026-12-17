@@ -73,8 +73,20 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
 - [ ] Wenn die Startoberfläche steht: „Zurück zur Übersicht“ navigiert zur Übersicht statt `window.close()`.
 
 ## Schach
-- [ ] **Schach (3D, von Niko) offline-fähig machen**: three.js lokal statt aus dem Internet,
-      klassisches Skript statt ES-Modul (`spiele/schach/`). **[in Arbeit: Niko]**
+- [x] **Schach (3D, von Niko) offline-fähig gemacht** (17.12.): three.js lokal statt aus dem
+      Internet, klassisches Skript statt ES-Modul (siehe ENTSCHEIDUNGEN Nr. 17).
+- [ ] **Auf dem Tisch testen**: Läuft die 3D-Grafik flüssig in 4K (RTX 3060)? Touch-Ziehen der
+      Figuren, zwei Spieler gleichzeitig (Uhr-Knöpfe beider Seiten)?
+- Abweichungen von den Projektregeln (nur notiert – nicht ohne Freigabe ändern):
+  - Knöpfe nutzen `click`/`onclick` statt eigener `pointerdown`/`pointerup`-Auswertung
+    (das Ziehen der Figuren selbst nutzt Pointer Events).
+  - Alles in einer Datei; Regeln (Zuggenerator) und Anzeige nicht getrennt, keine Node-Tests.
+    Vorschlag: Regeln in `logik.js` auslagern und `tests/schach_regeln_test.js` schreiben
+    (z. B. Zugzahlen-Test „Perft“, Rochade, en passant, Umwandlung, Patt, Remisregeln).
+  - Kein Speichern des laufenden Spiels; nur die Ansicht (2D/3D) unter dem Schlüssel
+    `tischschach-view` (ohne Präfix `suite.…`, siehe Frage 6 oben).
+  - Kein Knopf „Zurück zur Übersicht“ (kommt mit der Startoberfläche).
+  - Kein Browsertest im Ordner `tests/` (bisher nur ein einmaliger Test durch Claude).
 
 ## Weitere Anwendungen
 - [ ] **Bildschirmtastatur** als gemeinsamer Baustein (zum Spieler gedreht).
