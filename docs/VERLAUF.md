@@ -145,3 +145,11 @@ Architektur und Qualität:
 - Admin-Bereich per Tastenkombination + PIN vorgeschlagen (noch nicht freigegeben).
 - Neue Pflichtregel: **jedes Modul hat eine eigene Versionsnummer**, alle werden im
   Admin-Bereich angezeigt → `CLAUDE.md`, Abschnitt „Versionsnummern“.
+
+## 13. Tischkicker (17.12.2026)
+- Niko bringt einen fertigen Tischkicker mit (eine HTML-Datei, Canvas, keine Bibliotheken,
+  läuft ohne Umbau offline). Aufgenommen als `spiele/kicker/kicker.html`, einzige Änderung:
+  Versionsnummer `1.0.0` (Pflichtregel).
+- Geprüft mit Playwright über `file://` bei blockiertem Netzwerk, 4K: Anstoß, zwei Finger
+  gleichzeitig an zwei Stangen (Rot unten, Blau oben) schieben, seitlich wischen dreht die
+  Stange, 20 s Spiel ohne Fehler, keine Netzwerkanfragen.
