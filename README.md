@@ -46,6 +46,7 @@ Siehe `tests/LIESMICH.md`.
 - `docs/VERLAUF.md` – wie das Projekt entstanden ist (inkl. AppSuite-Versuche)
 - `docs/TISCH.md` – Hardware, Startbefehle, Erkenntnisse zum Tisch
 - `docs/KIOSK.md` – Tisch abschotten: Kiosk-Modus einrichten und verwalten
+- `docs/STARTOBERFLAECHE.md` – Konzept der Startoberfläche (Bälle, Ordner, Menüknopf, Admin-Bereich)
 - `docs/ENTSCHEIDUNGEN.md` – warum wir was so gemacht haben
 - `docs/OFFENE-PUNKTE.md` – Fahrplan, offene Fragen, nächste Schritte
 - `CLAUDE.md` – Arbeitsregeln für Claude Code

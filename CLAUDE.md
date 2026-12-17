@@ -7,7 +7,7 @@ Die eyefactive AppSuite wird **nicht mehr** verwendet (Gründe: `docs/ENTSCHEIDU
 
 Vorgeschichte und alle Erkenntnisse: `docs/VERLAUF.md`.
 Hardware und Startbefehle: `docs/TISCH.md`. Aufgaben und Fahrplan: `docs/OFFENE-PUNKTE.md`.
-Kiosk-Einrichtung (Windows abschotten): `docs/KIOSK.md`. Warum was so ist: `docs/ENTSCHEIDUNGEN.md`.
+Kiosk-Einrichtung (Windows abschotten): `docs/KIOSK.md`. Konzept Startoberfläche: `docs/STARTOBERFLAECHE.md`. Warum was so ist: `docs/ENTSCHEIDUNGEN.md`.
 
 ## Arbeitsweise (WICHTIG – vom Nutzer so gewünscht)
 - **Nichts eigenmächtig ändern.** Änderungen erst vorschlagen und klären,
@@ -30,6 +30,27 @@ Kiosk-Einrichtung (Windows abschotten): `docs/KIOSK.md`. Warum was so ist: `docs
 - Jeder Pull Request aktualisiert die Doku mit (`ENTSCHEIDUNGEN.md`, `OFFENE-PUNKTE.md`,
   bei Bedarf `VERLAUF.md`), wenn sich Entscheidungen oder der Stand geändert haben –
   so hat der andere Chat nach dem Merge denselben Wissensstand.
+
+## Versionsnummern (Pflicht – vom Nutzer so gewünscht)
+Damit man im Admin-Bereich sieht, ob auf dem Tisch wirklich die richtige Version läuft:
+- **Jedes Modul hat eine eigene Versionsnummer**: die Startoberfläche, die gemeinsamen
+  Bausteine (`gemeinsam/`) und jedes Spiel / jede App / jedes Werkzeug (Monopoly, Schach,
+  Whiteboard, Touch-Test …). Der Admin-Bereich zeigt alle an.
+- **Format** `HAUPT.NEBEN.FEHLER`, z. B. `1.4.2`, dazu das Datum der Änderung:
+  - **FEHLER** +1: Fehlerbehebung, Text- oder Layoutkorrektur
+  - **NEBEN** +1 (FEHLER auf 0): neue Funktion
+  - **HAUPT** +1 (Rest auf 0): grundlegender Umbau oder alte Spielstände passen nicht mehr
+- **Jede Änderung an einem Modul erhöht dessen Version im selben Commit.** Wer ein neues
+  Modul anlegt, gibt ihm `1.0.0`. Hat ein bestehendes Modul noch keine Version, wird sie
+  bei der nächsten Änderung eingeführt (`1.0.0` = Stand vor der Änderung, die Änderung selbst
+  erhöht dann normal).
+- Neue Version in **Commit-Nachricht und Pull-Request-Beschreibung** nennen
+  (z. B. „Monopoly 1.1.0: Protokoll in der Brettmitte“).
+- **Ablageort:** wird mit der Startoberfläche festgelegt (geplant: eine kleine Angaben-Datei
+  `modul.js` je Modulordner mit Name, Version, Datum und Öffnungsart). Bis dahin steht die
+  Version als Konstante mit Kommentar oben in der Hauptdatei des Moduls.
+- **Nicht verwechseln:** Die Versionsnummer des *Spielstands* (z. B. `VERSION` in
+  Monopoly `logik.js`) ist etwas anderes – sie ändert sich nur, wenn sich das Speicherformat ändert.
 
 ## Zielumgebung
 - Tisch-PC: ZOTAC ZBOX, Windows 10, NVIDIA RTX 3060 (+ Intel UHD 630), **3840 × 2160**.
