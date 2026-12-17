@@ -8,6 +8,7 @@ Alles läuft offline im Browser (Chrome-Kiosk-Modus) – ohne Lizenzkosten, ohne
 | Was | Ordner | Stand |
 |---|---|---|
 | **Monopoly** für 2–4 Spieler, rundum am Tisch | `spiele/monopoly/` | spielbar, getestet |
+| **Schach** in 3D für 2 Spieler an den Längsseiten, mit Schachuhr (von Niko) | `spiele/schach/` | spielbar, offline |
 | **Touch-Test** (wie viele Finger erkennt der Tisch?) | `werkzeuge/touchtest.html` | fertig |
 
 Geplant: Startoberfläche, Tischkicker, Whiteboard, Info-Anwendung → `docs/OFFENE-PUNKTE.md`.

@@ -1,0 +1,25 @@
+Ordner "bibliothek" – fremde Bibliotheken für das Schach
+=========================================================
+
+Hier liegen Dateien, die wir NICHT selbst geschrieben haben. Sie liegen lokal
+im Repo, damit das Spiel ohne Internet läuft (siehe CLAUDE.md und
+docs/ENTSCHEIDUNGEN.md, Nr. 17).
+
+three.min.js
+  three.js Version 0.160.0 (3D-Grafik mit WebGL), MIT-Lizenz.
+  Quelle: npm-Paket "three@0.160.0", Datei build/three.min.js – UNVERÄNDERT.
+  SHA-256: 170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa
+  Legt beim Laden das globale Objekt window.THREE an.
+  Hinweis: three.js gibt in der Konsole einmal eine Warnung aus, dass
+  build/three.min.js "veraltet" ist (ab Version 0.160 nur noch als ES-Modul
+  empfohlen). Das ist harmlos. Bei einem Update auf eine neuere Version gibt es
+  diese Datei nicht mehr – dann müsste man three.module.js einmalig in ein
+  klassisches Skript umwandeln. Also: Version nur nach Absprache ändern.
+
+RoomEnvironment.js
+  Aus three.js 0.160.0 (examples/jsm/environments/RoomEnvironment.js).
+  Von uns von Hand in ein klassisches Skript umgewandelt (Erklärung im
+  Dateikopf). Inhalt sonst unverändert. Stellt THREE.RoomEnvironment bereit.
+
+LICENSE-three.txt
+  Lizenztext von three.js (MIT). Muss bei den Dateien bleiben.
