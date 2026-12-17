@@ -1,0 +1,18 @@
+# Bildschirmfotos aus den Browsertests
+tests/bilder/
+
+# Chrome-Profilordner (Kiosk-Start)
+chrome-profil/
+
+# Logs des Tisches enthalten E-Mail-Adresse und Geräte-ID – nie einchecken
+*.log
+log_*.txt
+error_log_*.txt
+
+# System / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+__pycache__/
+node_modules/

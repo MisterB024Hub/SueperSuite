@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <!-- Verhindert, dass der Browser die Seite verkleinert oder zoomt -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Touch-Test</title>
+  <style>
+    /* Grundlayout: ganze Fläche, dunkler Hintergrund */
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #1b1f2a;
+      color: #e8e8e8;
+      font-family: Arial, sans-serif;
+      /* WICHTIG: schaltet Zoomen, Scrollen und Wischgesten des Browsers ab,
+         damit jede Berührung bei unserem JavaScript ankommt */
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Infokasten in der Mitte */
+    #info {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid #444;
+      border-radius: 12px;
+      padding: 18px 26px;
+      min-width: 320px;
+      font-size: 18px;
+      line-height: 1.6;
+      pointer-events: none;   /* Kasten soll Berührungen nicht abfangen */
+    }
+    #info h1 { margin: 0 0 8px; font-size: 24px; }
+    .gross { font-size: 42px; font-weight: bold; color: #7fd1ff; }
+    .ja   { color: #7ee787; }
+    .nein { color: #ff7b72; }
+
+    /* Die Kreise, die unter jedem Finger erscheinen */
+    .punkt {
+      position: absolute;
+      width: 90px;
+      height: 90px;
+      margin: -45px 0 0 -45px;   /* Kreis mittig unter den Finger setzen */
+      border-radius: 50%;
+      border: 4px solid white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: bold;
+      pointer-events: none;
+    }
+
+    /* Testknöpfe an allen vier Tischkanten */
+    .knopf {
+      position: absolute;
+      padding: 18px 30px;
+      font-size: 20px;
+      background: #2f81f7;
+      color: white;
+      border: none;
+      border-radius: 10px;
+    }
+    .knopf.gedrueckt { background: #7ee787; color: #111; }
+    /* Jeder Knopf ist zu "seiner" Tischseite hin gedreht */
+    #k-unten { bottom: 20px; left: 50%; transform: translateX(-50%); }
+    #k-oben  { top: 20px;    left: 50%; transform: translateX(-50%) rotate(180deg); }
+    #k-links { left: 20px;   top: 50%;  transform: translateY(-50%) rotate(90deg); }
+    #k-rechts{ right: 20px;  top: 50%;  transform: translateY(-50%) rotate(-90deg); }
+
+    /* Schließen-Knopf oben links: beendet den Browser → zurück zur AppSuite */
+    #schliessen {
+      position: absolute;
+      left: 20px;
+      top: 20px;
+      padding: 14px 24px;
+      font-size: 18px;
+      background: #b42318;
+      color: white;
+      border: none;
+      border-radius: 8px;
+    }
+    #schliessen-hinweis {
+      position: absolute;
+      left: 20px;
+      top: 80px;
+      font-size: 16px;
+      color: #ffb4ab;
+      display: none;
+    }
+
+    #zuruecksetzen {
+      position: absolute;
+      right: 20px;
+      bottom: 20px;
+      padding: 12px 18px;
+      font-size: 16px;
+      background: #444;
+      color: white;
+      border: none;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="info">
+    <h1>Touch-Test</h1>
+    Finger gerade auf dem Tisch:<br>
+    <span class="gross" id="aktuell">0</span><br>
+    Höchstwert bisher: <b id="maximum">0</b><br>
+    Pointer Events kommen an: <b id="pe" class="nein">nein</b><br>
+    Touch Events kommen an: <b id="te" class="nein">nein</b><br>
+    Nur Maus-Events: <b id="me" class="nein">nein</b><br>
+    Eingabeart: <b id="art">–</b><br>
+    Bildschirm: <b id="groesse">–</b>
+  </div>
+
+  <button class="knopf" id="k-unten">Unten</button>
+  <button class="knopf" id="k-oben">Oben</button>
+  <button class="knopf" id="k-links">Links</button>
+  <button class="knopf" id="k-rechts">Rechts</button>
+  <button id="zuruecksetzen">Zurücksetzen</button>
+  <button id="schliessen">✕ Schließen</button>
+  <div id="schliessen-hinweis">Fenster ließ sich nicht schließen – bitte Alt+F4.</div>
+
+  <script>
+    // Hier merken wir uns alle Finger, die gerade auf dem Tisch liegen.
+    // Schlüssel = ID des Fingers, Wert = der Kreis (HTML-Element) dazu.
+    const finger = new Map();
+    let maximum = 0;
+
+    // Farben für die Kreise, damit man die Finger unterscheiden kann
+    const farben = ['#ff7b72', '#7ee787', '#2f81f7', '#d2a8ff', '#ffa657',
+                    '#79c0ff', '#f778ba', '#e3b341', '#56d4dd', '#a5d6ff'];
+
+    // Kurzschreibweise, um Elemente über ihre ID zu holen
+    const $ = (id) => document.getElementById(id);
+
+    // Bildschirmgröße anzeigen (hilft später beim Spielbrett-Layout)
+    function groesseAnzeigen() {
+      $('groesse').textContent =
+        window.innerWidth + ' × ' + window.innerHeight + ' px (Faktor ' +
+        window.devicePixelRatio + ')';
+    }
+    groesseAnzeigen();
+    window.addEventListener('resize', groesseAnzeigen);
+
+    // Zähler im Infokasten aktualisieren
+    function zaehlerAktualisieren() {
+      $('aktuell').textContent = finger.size;
+      if (finger.size > maximum) maximum = finger.size;
+      $('maximum').textContent = maximum;
+    }
+
+    // Markiert im Infokasten, dass eine Event-Art angekommen ist
+    function markieren(id) {
+      $(id).textContent = 'ja';
+      $(id).className = 'ja';
+    }
+
+    // ---------- Pointer Events (der moderne Weg, bevorzugt) ----------
+
+    // Finger berührt den Tisch
+    document.addEventListener('pointerdown', (e) => {
+      markieren('pe');
+      $('art').textContent = e.pointerType;   // "touch", "mouse" oder "pen"
+
+      const kreis = document.createElement('div');
+      kreis.className = 'punkt';
+      kreis.style.background = farben[finger.size % farben.length];
+      kreis.textContent = finger.size + 1;   // Nummer des Fingers
+      kreis.style.left = e.clientX + 'px';
+      kreis.style.top = e.clientY + 'px';
+      document.body.appendChild(kreis);
+
+      finger.set(e.pointerId, kreis);
+      zaehlerAktualisieren();
+    });
+
+    // Finger bewegt sich: Kreis mitziehen
+    document.addEventListener('pointermove', (e) => {
+      const kreis = finger.get(e.pointerId);
+      if (kreis) {
+        kreis.style.left = e.clientX + 'px';
+        kreis.style.top = e.clientY + 'px';
+      }
+    });
+
+    // Finger wird angehoben oder der Browser bricht die Berührung ab
+    function fingerWeg(e) {
+      const kreis = finger.get(e.pointerId);
+      if (kreis) {
+        kreis.remove();
+        finger.delete(e.pointerId);
+        zaehlerAktualisieren();
+      }
+    }
+    document.addEventListener('pointerup', fingerWeg);
+    document.addEventListener('pointercancel', fingerWeg);
+
+    // ---------- Touch Events (älterer Weg, nur zur Kontrolle) ----------
+    // Wir zeigen nur an, OB sie ankommen. Gezeichnet wird über Pointer Events.
+    document.addEventListener('touchstart', (e) => {
+      markieren('te');
+      // Falls Pointer Events NICHT kommen, zählen wir hier die Finger
+      if ($('pe').textContent === 'nein') {
+        $('aktuell').textContent = e.touches.length;
+        if (e.touches.length > maximum) maximum = e.touches.length;
+        $('maximum').textContent = maximum;
+      }
+    }, { passive: true });
+
+    // ---------- Maus-Events (falls der Browser Touch nur als Maus weitergibt) ----------
+    document.addEventListener('mousedown', () => {
+      if ($('pe').textContent === 'nein' && $('te').textContent === 'nein') {
+        markieren('me');
+        $('me').className = 'nein';   // rot, weil das schlecht wäre
+      }
+    });
+
+    // ---------- Knöpfe an den Tischkanten ----------
+    // Testet, ob man von jeder Seite aus normale Knöpfe antippen kann
+    document.querySelectorAll('.knopf').forEach((knopf) => {
+      knopf.addEventListener('click', () => {
+        knopf.classList.toggle('gedrueckt');
+      });
+    });
+
+    // Schließen: Browserfenster zu → XStarter kehrt zur AppSuite zurück.
+    // Das klappt, wenn das Fenster direkt per Befehl geöffnet wurde
+    // (z. B. chrome.exe --kiosk ...). Sonst blockiert der Browser das.
+    $('schliessen').addEventListener('click', () => {
+      window.close();
+      // Ist das Fenster eine halbe Sekunde später noch offen, Hinweis zeigen
+      setTimeout(() => { $('schliessen-hinweis').style.display = 'block'; }, 500);
+    });
+
+    // Alles auf Anfang
+    $('zuruecksetzen').addEventListener('click', () => {
+      finger.forEach((kreis) => kreis.remove());
+      finger.clear();
+      maximum = 0;
+      zaehlerAktualisieren();
+      document.querySelectorAll('.knopf').forEach((k) => k.classList.remove('gedrueckt'));
+    });
+  </script>
+</body>
+</html>

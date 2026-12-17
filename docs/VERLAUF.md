@@ -1,0 +1,110 @@
+# Verlauf – wie das Projekt entstanden ist
+
+Ausführliche Zusammenfassung des ursprünglichen Chats (16.–17.12.2026) mit Claude.
+Kein wörtliches Protokoll, aber alle Erkenntnisse, Befehle und Einstellungen.
+
+---
+
+## 1. Ausgangslage
+- Im Gemeinschaftsraum auf der Arbeit steht ein **eyefactive-Multitouch-Tisch**.
+- Ziel: eigenes Projekt mit **Spielen**, einer **Info-Anwendung** und einem **Whiteboard**.
+- Ursprünglicher Plan: alles über die **eyefactive AppSuite** (deren Verwaltungssoftware).
+
+## 2. Was die AppSuite ist (Erkenntnisse)
+- **AppSuite** = Verwaltung (Projekte, „Mods“ = angepasste App-Versionen, Views als Startmenüs).
+- **AppLoader** = das Programm, das die Projekte abspielt (Vollbild-Kiosk über Windows).
+- Mitgelieferte Apps u. a.: Airhockey, JumpUp, LineRacer, MagicPairs, QuizMe, VideoPuzzle,
+  Whiteboard, HotSpots, ClickThrough, Webbrowser, XStarter (startet Windows-Programme),
+  Start-Views: AreaView, CardsView, MatrixView, PucksView.
+- Eigene Apps nur über das **eyefactive-SDK** (C++, Boost, OpenGL, Lua, Poco) → zu aufwendig.
+- Idee daher: **eigene Spiele in HTML/JS**, angezeigt über die Webbrowser-App der AppSuite.
+
+## 3. Touch-Testseite
+- `werkzeuge/touchtest.html` gebaut: zeigt jeden Finger als Kreis, zählt gleichzeitige
+  Berührungen, prüft Pointer-/Touch-/Maus-Ereignisse, Knöpfe an allen vier Tischkanten.
+- Wichtig im Code: `touch-action: none`, sonst schluckt der Browser Gesten.
+- **Noch offen:** echter Test direkt in Chrome auf dem Tisch (siehe OFFENE-PUNKTE).
+
+## 4. Problem: Webbrowser-App zeigt nur grau
+Einstellungen der Webbrowser-Mod gefunden (Startseite, „Startseite als Dateipfad“, Mobilen
+Browser simulieren, Zoom, Maus-Interaktionen, Filter, Fenstereinstellungen …).
+Ergebnis: **jede Seite grau** – auch example.com und google.com, auch eine frische App.
+In normalem Chrome auf dem Tisch-PC lädt die HTML-Datei problemlos.
+
+Fehlersuche, Schritt für Schritt:
+1. Pfad/`file:///`-Schreibweise → nicht die Ursache (AppSuite setzt `file:///` selbst davor).
+2. Internet → nicht die Ursache (lokale Datei braucht keins).
+3. Zwei Grafikchips (Intel UHD 630, Treiber 2020 / NVIDIA RTX 3060, Treiber 2024) als Verdacht
+   → **widerlegt**: Log zeigt `Renderer: NVIDIA GeForce RTX 3060`, OpenGL 4.6.
+4. **Die echte Ursache im Log des AppLoaders:**
+   ```
+   Attempt to load blacklisted library blocked: libyfWebbrowser-1.dll
+   yfWebbrowser API failure @yfWebbrowser_initialize   (… und alle weiteren Browser-Funktionen)
+   ```
+   Der AppLoader sperrt das Browser-Modul selbst.
+5. Die Meldung `Can not use glFenceSync … OpenGL multithreading has been disabled` ist nur eine
+   Warnung (Rückfall ohne Multithreading), nicht die Ursache.
+6. `GetPointerTouchInfo konnten nicht ausgelesen werden` – unkritisch, tritt bei Maus/Touch auf.
+
+## 5. Lizenz
+- Zuerst: Gerät nicht mit Konto verbunden (`device/config` → HTTP 401, Pairing → HTTP 400).
+- Konto angelegt und verknüpft → `User` gesetzt, `Realtime: connected`, 401 weg.
+- Aber weiterhin: `Plan Licence: -`, `Lizenzdateien: 0`, **„Dies ist eine DEMO … blendet alle
+  5 Minuten einen Splash-Screen ein“**, Browser-Bibliothek weiter auf der Blacklist.
+- Kostenloser Plan („FREE“) = Demo. Bezahlpläne laut Vergleichsportalen ab ca. 69–179 €/Monat,
+  XStarter laut AppStore ab 69 €/Monat.
+
+## 6. Umweg XStarter
+- XStarter startet ein Windows-Programm aus einer View heraus; schließt sich das Programm,
+  geht es zurück zur AppSuite.
+- Einstellungen der XStarter-Mod (funktionierend):
+  - Dateipfad zur Anwendung: `chrome.exe` (Google Chrome)
+  - Optionale Programmparameter:
+    `--kiosk "file:///C:/…/monopoly.html" --user-data-dir="C:\…\chrome-profil" --no-first-run --overscroll-history-navigation=0`
+  - Skalierungsmodus: Vollbild
+  - Experteneinstellungen: Wartezeit nach Start **10 s**, Identifizierungsversuche **30**,
+    Anwendung in den Vordergrund **An**, Anwendungsfenster finden über **Fenstertitel** = `Monopoly`
+    (= `<title>` der Seite; Touch-Test: `Touch-Test`).
+  - „Dauer der AppSuite-Inaktivität“ = **Sekunden** Sperre direkt nach dem Start (5 s ok).
+- Vorher erschien ein XStarter-Steuerbildschirm („Anwendung neustarten / maximieren …“),
+  weil XStarter das Chrome-Fenster nicht schnell genug fand → mit obigen Werten behoben.
+- Schließen-Knopf in Monopoly und Touch-Test eingebaut (`window.close()`); funktioniert, weil
+  Chrome direkt per Befehl gestartet wird. Chrome beendet sich danach komplett.
+
+## 7. Das Aus für die AppSuite
+- Mit XStarter lief Monopoly, wurde aber **nach exakt 5:00 Minuten beendet** (im Log zweimal
+  belegt). Ursache: der **Demo-Hinweis** der AppSuite („Demo version – tap to continue“),
+  der alle 5 Minuten erscheint. Ohne Lizenz nicht abschaltbar.
+- **Entscheidung: AppSuite fällt raus.** Eigene Lösung mit Chrome im Kiosk-Modus.
+
+## 8. Monopoly – wie es gebaut wurde
+Wünsche des Nutzers (alle umgesetzt):
+- Look wie Monopoly, Beispiel-Straßennamen (werden später selbst angepasst), Datei `monopoly.html`
+- 2–4 Spieler; bei 2 gegenüber, ab 3 frei wählbare Tischseite
+- Rundum sitzen, Brett wird nicht gedreht; **nur die Würfel** in der Mitte drehen sich zum
+  Spieler am Zug; alles andere liegt vor dem jeweiligen Spieler
+- Handel und Versteigerung von Anfang an dabei
+- Hausregeln wählbar; Startgeld, Währung, Preise wie Standard-Monopoly (1500 €, Los 200 €)
+- Einfarbige Spielsteine, Spielername = Farbe (Rot, Blau, Grün, Gelb)
+- Zeitlimit oder normal als Einstellung vor dem Spiel
+- Häuser erst, wenn alle Straßen einer Farbe gehören
+- Würfelanimation ja, echte Würfel nein, Töne wenn sinnvoll, Speichern ja
+- Protokoll der letzten Aktionen: **später**
+
+Architektur und Qualität:
+- Ordner mit `monopoly.html`, `css/style.css`, `js/daten.js`, `js/logik.js`, `js/anzeige.js`,
+  `js/ton.js`, `js/main.js`.
+- Logik komplett ohne DOM, transaktionssicher, mit Ereignisliste für Animationen.
+- Getestet: 55 Regeltests, tausende Zufallspartien, >4000 echte Klicks, echtes Multitouch,
+  Speichern/Fortsetzen, 4K. Dabei gefunden und behoben: Rundungsfehler bei Hypotheken
+  (200 × 1,1 = 220,000…03 → hätte 221 € ergeben).
+- Layout-Verbesserungen nach Sichtkontrolle: Dialoge bei 2 Spielern neben dem Brett,
+  Versteigerung direkt in den Spielerbereichen (Brett bleibt frei), seitliche Plätze mit eigenem
+  Layout, Trennstellen in Straßennamen (`Leucht|turm|platz`).
+
+## 9. Weitere Ideen aus dem Chat
+- **Tischkicker**: kein Backend nötig; Physik im Browser (Canvas), Multitouch Pflicht,
+  ggf. Matter.js lokal. Schritte: Touchtest → eine Stange → Ball/Banden → Kollision/Tore.
+- **Backend (Java)** nur sinnvoll für mehrere Geräte, Bestenlisten, dauerhafte Speicherung –
+  dann als lokaler Webserver (z. B. Javalin) auf `localhost`, Frontend bleibt HTML/JS.
+- **Eigene Startoberfläche** als Ersatz für die AppSuite (HTML im Kiosk oder Electron).

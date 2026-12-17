@@ -1,0 +1,44 @@
+MONOPOLY FÜR DEN TOUCH-TISCH
+============================
+
+Starten
+-------
+monopoly.html im Browser öffnen (Chrome oder Edge). Kein Internet nötig.
+Alle Dateien im Ordner zusammen lassen.
+
+Auf dem Tisch im Vollbild, z. B. über XStarter in der AppSuite:
+  chrome.exe --kiosk "file:///C:/Spiele/monopoly/monopoly.html"
+(Pfad anpassen. Beenden: Knopf "Zurück zur Übersicht" auf dem Startbildschirm.)
+
+Ordner
+------
+monopoly.html   Startdatei
+css/style.css   Aussehen (Größe des Bretts: --brett, Schrift: --u)
+js/daten.js     ALLE Namen, Preise, Mieten, Karten  ← hier anpassen
+js/logik.js     Spielregeln (ohne Anzeige)
+js/anzeige.js   Brett, Spielerbereiche, Dialoge, Touch
+js/ton.js       Klänge
+js/main.js      Startbildschirm, Platzwahl, Menü, Speichern, Zeitlimit
+
+Namen ändern
+------------
+In js/daten.js bei "felder" den name ändern. Ein | im Namen ist eine
+mögliche Trennstelle für lange Namen (z. B. 'Leucht|turm|platz').
+Reihenfolge, typ und gruppe der Felder nicht ändern.
+
+Spielstand
+----------
+Wird nach jeder Aktion automatisch im Browser gespeichert.
+Beim nächsten Start: "Gespeichertes Spiel fortsetzen".
+
+Fehlersuche
+-----------
+F12 → Konsole. MONO.debug.spiel zeigt den aktuellen Spielstand.
+
+Bewusste Vereinfachungen
+------------------------
+- Bei Bankrott gegenüber der Bank gehen die Grundstücke unversteigert
+  an die Bank zurück.
+- Bei Bankrott gegenüber einem Spieler entfallen die 10 % Hypothekenzinsen.
+- Ein Hotel kann nur verkauft werden, wenn die Bank noch 4 Häuser hat.
+- Handeln kann nur, wer am Zug ist.
