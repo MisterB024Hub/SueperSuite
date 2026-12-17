@@ -104,7 +104,7 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
 - [ ] **Uhr/Timer** (App, öffnet als Fenster, maximierbar) – Teil von V1 der Startoberfläche.
 - [ ] **Bildschirmtastatur** als gemeinsamer Baustein (zum Spieler gedreht).
 - [ ] **Tischkicker** (Canvas, Multitouch, ohne Backend): erst eine Stange per Finger,
-      dann Ball/Banden, dann Kollision und Tore.
+      dann Ball/Banden, dann Kollision und Tore. **[in Arbeit: Niko]** (Niko bringt fertige Version mit)
 - [ ] **Whiteboard** (Canvas, mehrere Finger gleichzeitig zeichnen).
 - [ ] **Info-Anwendung** (Termine, Speiseplan, Ansprechpartner, Lageplan).
 - [ ] Idle-Bildschirm / Rückkehr zur Startseite, wenn niemand den Tisch benutzt.
