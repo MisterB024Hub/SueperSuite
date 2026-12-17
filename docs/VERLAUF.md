@@ -134,3 +134,14 @@ Architektur und Qualität:
 - Danach Code lesbarer gemacht (Wunsch von Niko): nur Kommentare und Zeilenumbrüche, Namen
   unverändert. Geprüft, dass sich nichts am Verhalten ändert: JavaScript-Syntaxbaum (acorn),
   CSS-Regeln und HTML-Struktur vorher/nachher identisch; Browsertest erneut bestanden.
+
+## 12. Konzept Startoberfläche und Versionsnummern (17.12.2026)
+- Nutzer liefert Bildschirmfotos der AppSuite-Startansicht (Bälle, Ordnerfenster, Rundmenü).
+  Konzept daraus abgestimmt → `docs/STARTOBERFLAECHE.md`:
+  Bälle treiben langsam und lassen sich anschießen; Ordner sind freie Fenster; Spiele nur im
+  Vollbild, kleine Apps (Uhr/Timer) als Fenster mit Maximieren/Minimieren; zwei Menüknöpfe
+  (unten links, oben rechts) zum Zur-Mitte-Ziehen; App-Kachel antippen öffnet die App.
+  V1: Ordner Spiele und Werkzeuge, Apps Uhr/Timer, Whiteboard, Info.
+- Admin-Bereich per Tastenkombination + PIN vorgeschlagen (noch nicht freigegeben).
+- Neue Pflichtregel: **jedes Modul hat eine eigene Versionsnummer**, alle werden im
+  Admin-Bereich angezeigt → `CLAUDE.md`, Abschnitt „Versionsnummern“.

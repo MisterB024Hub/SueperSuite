@@ -8,8 +8,11 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
 1. [ ] **Vorab-Test am Tisch** nach `docs/KIOSK.md`, Schritt 1 (Nutzer): Startet Edge-Kiosk eine
        `file://`-Seite? Bleibt der Monopoly-Spielstand nach Neustart erhalten? Ergebnis in die
        Tabelle in `docs/KIOSK.md` → danach Entscheidung Variante A/B bzw. lokaler Server.
-2. [ ] **Fotos/Videos** der AppSuite-Startansichten als Vorlage (Nutzer).
+2. [x] **Fotos** der AppSuite-Startansicht geliefert; Konzept abgestimmt →
+       `docs/STARTOBERFLAECHE.md` (17.12.).
 3. [ ] **Design-Entwurf** der Startoberfläche gemeinsam erarbeiten, Freigabe abwarten.
+       Dazu: Admin-Vorschläge freigeben (`docs/STARTOBERFLAECHE.md`, Abschnitt 6).
+       **[in Arbeit: Branch claude/dazzling-einstein-ddghcl]**
 4. [ ] **Erste Version**: Startbildschirm bis Einbindung der vorhandenen Apps/Spiele.
        Vorher die Fragen unten (Abschnitt „Vor der Startoberfläche zu klären“) beantworten.
 5. [ ] Kiosk endgültig einrichten (`docs/KIOSK.md`, Schritte 2–4), mit der IT abstimmen.
@@ -38,8 +41,8 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
    per Tastatur (Strg+Alt+Entf). Optional versteckte Admin-Geste für Neu laden/Diagnose.
 6. **Speicher-Schlüssel:** Alle `file://`-Seiten teilen sich einen `localStorage` →
    Empfehlung: Präfixe wie `suite.<app>.…` (Monopoly-Schlüssel kann bleiben).
-7. **Inhalt der Startoberfläche:** Welche Kacheln? Platzhalter „kommt bald“ oder ausblenden?
-   Ausrichtung bei Spielern rundum? → nach den Fotos im Design-Entwurf klären.
+7. **Inhalt der Startoberfläche** → entschieden, siehe `docs/STARTOBERFLAECHE.md`
+   (V1: Ordner Spiele und Werkzeuge; Apps Uhr/Timer, Whiteboard, Info).
 8. **Git-Ablauf** → entschieden, siehe `CLAUDE.md`.
 9. **Testen ohne Tisch:** Claude testet mit Node, Playwright (nachgestellte Touch-Ereignisse) und
    4K-Bildschirmfotos; für jeden Schritt eine kurze Checkliste für den echten Tisch.
@@ -93,7 +96,12 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
   - Kein Knopf „Zurück zur Übersicht“ (kommt mit der Startoberfläche).
   - Kein Browsertest im Ordner `tests/` (bisher nur ein einmaliger Test durch Claude).
 
+## Versionsnummern nachrüsten (Regel: `CLAUDE.md`, „Versionsnummern“)
+- [ ] Monopoly, Schach und Touch-Test haben noch keine Modul-Versionsnummer → bei der
+      nächsten Änderung am jeweiligen Modul einführen (Code-Änderung, nur nach Freigabe).
+
 ## Weitere Anwendungen
+- [ ] **Uhr/Timer** (App, öffnet als Fenster, maximierbar) – Teil von V1 der Startoberfläche.
 - [ ] **Bildschirmtastatur** als gemeinsamer Baustein (zum Spieler gedreht).
 - [ ] **Tischkicker** (Canvas, Multitouch, ohne Backend): erst eine Stange per Finger,
       dann Ball/Banden, dann Kollision und Tore.
