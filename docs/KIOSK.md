@@ -51,6 +51,11 @@ Checkliste:
       Befehl erneut starten → erscheint „Gespeichertes Spiel fortsetzen“?
       (Edge-Kiosk läuft vermutlich „InPrivate“ – dann ist der Stand weg. Genau das prüfen wir.)
 - [ ] **Töne** hörbar (nach der ersten Berührung)?
+- [ ] **Startoberfläche:** denselben Befehl mit `…/SueperSuite/start.html` statt
+      `…/monopoly.html` starten. Bälle bewegen sich flüssig? Ball „Spiele“ antippen →
+      Monopoly starten → Menüknopf in der Ecke zur Mitte ziehen → „Schließen“ führt zurück?
+- [ ] **Bleiben Einstellungen erhalten?** Im Rundmenü auf „Lauter“ tippen (z. B. 80 %),
+      mit Alt+F4 beenden, neu starten → steht die Lautstärke noch auf 80 %?
 
 Ergebnis bitte unten unter „Testergebnisse“ eintragen. Danach entscheiden wir, ob Variante A
 bleibt.
@@ -69,7 +74,7 @@ Als **Admin** angemeldet:
 4. **Art:** „**Als digitale oder interaktive Anzeige**“ (Vollbild, keine Bedienelemente).
    *Nicht* „Als öffentlicher Browser“ – der zeigt eine Adressleiste.
 5. **URL:** `file:///C:/Spiele/SueperSuite/start.html`
-   (bis es die Startseite gibt: der Pfad zu `monopoly.html` oder `werkzeuge/touchtest.html`).
+   (die Startoberfläche; von dort werden alle Spiele und Apps geöffnet).
 6. Falls angeboten: **Neustart nach Leerlauf** – fürs Erste **aus** lassen (sonst wird ein
    laufendes Spiel zurückgesetzt). Die Rückkehr zur Startseite übernimmt später unsere Seite.
 7. Schließen und den PC **neu starten**. Er sollte direkt in die Seite starten.

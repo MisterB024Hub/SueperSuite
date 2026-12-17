@@ -46,9 +46,10 @@ Damit man im Admin-Bereich sieht, ob auf dem Tisch wirklich die richtige Version
   erhöht dann normal).
 - Neue Version in **Commit-Nachricht und Pull-Request-Beschreibung** nennen
   (z. B. „Monopoly 1.1.0: Protokoll in der Brettmitte“).
-- **Ablageort:** wird mit der Startoberfläche festgelegt (geplant: eine kleine Angaben-Datei
-  `modul.js` je Modulordner mit Name, Version, Datum und Öffnungsart). Bis dahin steht die
-  Version als Konstante mit Kommentar oben in der Hauptdatei des Moduls.
+- **Ablageort:** die Datei `modul.js` im Ordner des Moduls (`SUITE.modulAnmelden({ id, name,
+  version, datum, … })`), mit kurzem Verlauf im Kopfkommentar. Vorlage: `spiele/monopoly/modul.js`.
+  Ein neues Modul zusätzlich in `start/js/konfiguration.js` eintragen (Liste `module` und
+  Ball/Ordner), sonst erscheint es weder auf der Startoberfläche noch im Admin-Bereich.
 - **Nicht verwechseln:** Die Versionsnummer des *Spielstands* (z. B. `VERSION` in
   Monopoly `logik.js`) ist etwas anderes – sie ändert sich nur, wenn sich das Speicherformat ändert.
 
@@ -63,7 +64,11 @@ Damit man im Admin-Bereich sieht, ob auf dem Tisch wirklich die richtige Version
 - Reines HTML/CSS/JS. **Kein Build-Schritt, keine Frameworks, keine Bibliotheken**
   (Ausnahme nur nach Freigabe und dann lokal im Repo abgelegt).
 - **Keine ES-Module** (`type="module"`): die laufen über `file://` nicht.
-  Stattdessen klassische `<script>`-Dateien und ein gemeinsames Objekt `window.MONO`.
+  Stattdessen klassische `<script>`-Dateien und ein gemeinsames Objekt je Modul
+  (`window.MONO` für Monopoly, `window.SUITE` für Startoberfläche und gemeinsame Bausteine).
+- **Gemeinsame Bausteine** aus `gemeinsam/` nutzen statt kopieren: `SUITE.esc()`, Speicher mit
+  Präfix `suite.`, Navigation (`SUITE.zurueckZurStart()`), Hauptlautstärke, Menüknopf.
+  Jede Vollbild-App bindet den Menüknopf ein (Beispiel: Ende von `spiele/kicker/kicker.html`).
 - **Logik und Anzeige trennen**: `logik.js` kennt kein DOM und ist mit Node testbar.
 - **Touch**: eigene Auswertung über `pointerdown`/`pointerup` (nicht `click`), damit
   mehrere Finger gleichzeitig funktionieren. `touch-action: none` global,
@@ -83,10 +88,22 @@ python tests/ui_dauertest.py       # tausende zufällige Klicks über die Oberfl
 ```
 Details: `tests/LIESMICH.md`. Neue Regeln → neue Tests in `regeln_test.js`.
 
+Nach Änderungen an Startoberfläche, `gemeinsam/` oder der Einbindung einer App:
+```
+node tests/start_logik_test.js     # Einstellungen, Ballphysik, Fenstergesten, Timer
+python tests/ui_start_test.py      # Startoberfläche, Menüknopf, Admin, alle Apps (Playwright)
+```
+
 ## Ordner
 ```
+start.html         Startoberfläche – diese Seite startet der Kiosk
+start/             Startoberfläche: Bälle, Fenster, Admin-Bereich, konfiguration.js
+gemeinsam/         gemeinsame Bausteine aller Seiten (basis.js, einstellungen.js, Menüknopf)
 spiele/monopoly/   Monopoly (fertige Basis, siehe spiele/monopoly/LIESMICH.txt)
-werkzeuge/         touchtest.html (Multitouch-Testseite)
+spiele/schach/     3D-Schach (von Niko), spiele/kicker/ Tischkicker (von Niko)
+apps/uhr/          Uhr · Timer (kleine App, läuft als Fenster auf der Startoberfläche)
+werkzeuge/touchtest/  Multitouch-Testseite
+Jeder Modulordner hat eine modul.js (Name, Version, Öffnungsart).
 tests/             Regel-, Zufalls- und Browsertests
 docs/              Verlauf, Tisch/Hardware, Kiosk, Entscheidungen, offene Punkte
 ```

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Startoberfläche – Entwurf</title>
+<!--
+  DESIGN-ENTWURF (Prototyp) – noch nicht die echte erste Version.
+  Zeigt Aussehen und Bedienung: treibende Bälle, Ordnerfenster, Menüknopf, Admin-Bereich.
+  Bedienung am PC: Maus wie ein Finger. Zwei Finger (Drehen/Größe) gehen nur mit Touch.
+  Admin-Bereich: Strg+Umschalt+A, PIN im Entwurf: 1234
+-->
+<style>
+  :root {
+    --e: 1vmin;                       /* Grundeinheit: 1 % der kürzeren Bildschirmseite */
+    --ball: calc(var(--e) * 15);      /* Ballgröße */
+    --schrift: "Segoe UI", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    font-family: var(--schrift);
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    /* Hintergrund ist vorerst egal: ruhiger Verlauf mit feinem Punktraster */
+    background:
+      radial-gradient(circle at 50% 50%, rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0 / 3vmin 3vmin,
+      radial-gradient(ellipse at 30% 20%, #2b5f86 0%, #163650 45%, #0c1c2c 100%);
+  }
+
+  /* ----------------------------- Bälle ----------------------------- */
+  .ball {
+    position: absolute; left: 0; top: 0;
+    width: var(--ball); height: var(--ball);
+    margin: calc(var(--ball) / -2) 0 0 calc(var(--ball) / -2);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1.2vmin 2.6vmin rgba(0,0,0,.45), inset 0 -0.6vmin 1.2vmin rgba(0,0,0,.12);
+    will-change: transform;
+  }
+  .ball svg { width: 100%; height: 100%; display: block; }
+  .ball .ring-text { font: 700 11px var(--schrift); letter-spacing: 1.4px; text-transform: uppercase; }
+  .ball.gedrueckt { box-shadow: 0 0 0 0.8vmin rgba(255,255,255,.5), 0 1.2vmin 2.6vmin rgba(0,0,0,.45); }
+
+  /* ----------------------------- Fenster ----------------------------- */
+  .fenster {
+    position: absolute; left: 0; top: 0;
+    width: calc(var(--e) * 64); height: calc(var(--e) * 40);
+    background: #f7f5ef;
+    border-radius: 2vmin;
+    box-shadow: 0 2vmin 5vmin rgba(0,0,0,.5);
+    border: 0.5vmin solid var(--fc, #888);
+    display: flex; flex-direction: column;
+    transform-origin: 50% 50%;
+    animation: auf .22s ease-out;
+  }
+  @keyframes auf { from { opacity: 0; } to { opacity: 1; } }
+  .fenster .kopf {
+    display: flex; align-items: center; gap: 1.5vmin;
+    padding: 1.2vmin 1.6vmin;
+    background: var(--fc, #888); color: #fff;
+    font-weight: 700; font-size: 2.6vmin;
+    border-radius: 1.4vmin 1.4vmin 0 0;
+  }
+  .fenster .kopf .titel { flex: 1; }
+  .fenster .fk {           /* Knöpfe im Kopf: maximieren, schließen */
+    width: 4.6vmin; height: 4.6vmin; border-radius: 50%;
+    background: rgba(255,255,255,.25); display: grid; place-items: center; font-size: 2.6vmin;
+  }
+  .fenster .inhalt { flex: 1; padding: 2.4vmin; overflow: hidden; }
+  .kacheln { display: flex; gap: 2.4vmin; flex-wrap: wrap; }
+  .kachel {
+    width: 16vmin; border-radius: 1.4vmin; background: #fff; overflow: hidden;
+    box-shadow: 0 .4vmin 1.2vmin rgba(0,0,0,.18);
+  }
+  .kachel .bild { height: 10vmin; display: grid; place-items: center; }
+  .kachel .bild svg { height: 70%; }
+  .kachel .name { padding: 1vmin 1.2vmin .3vmin; font-weight: 700; font-size: 2vmin; }
+  .kachel .art { padding: 0 1.2vmin 1.2vmin; font-size: 1.5vmin; color: #666; }
+  .kachel.gedrueckt { transform: scale(.96); }
+  .griff {                 /* Ecke zum Vergrößern (Maus); mit Touch: zwei Finger */
+    position: absolute; right: .6vmin; bottom: .6vmin; width: 3.4vmin; height: 3.4vmin;
+    background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,.25) 50%);
+    border-radius: 0 0 1.2vmin 0;
+  }
+  .fenster.maximiert { border-radius: 0; }
+
+  /* Uhr im Fenster */
+  .uhr { display: flex; height: 100%; align-items: center; justify-content: center; flex-direction: column; }
+  .uhr .zeit { font-size: 9vmin; font-weight: 300; font-variant-numeric: tabular-nums; }
+  .uhr .datum { font-size: 2.4vmin; color: #555; }
+  .platzhalter { height: 100%; display: grid; place-items: center; color: #777; font-size: 2.6vmin; text-align: center; }
+
+  /* ----------------------------- Menüknopf ----------------------------- */
+  .menueknopf {
+    position: absolute; width: 7vmin; height: 7vmin; margin: -3.5vmin 0 0 -3.5vmin;
+    border-radius: 50%; background: #fff; display: grid; place-items: center;
+    box-shadow: 0 .6vmin 1.6vmin rgba(0,0,0,.5);
+    z-index: 50;
+  }
+  .menueknopf svg { width: 64%; }
+  .menueknopf.zurueck { transition: left .3s, top .3s; }
+  .zielkreis {           /* zeigt beim Ziehen, wo man loslassen muss */
+    position: absolute; left: 50%; top: 50%; width: 34vmin; height: 34vmin; margin: -17vmin 0 0 -17vmin;
+    border-radius: 50%; border: .5vmin dashed rgba(255,255,255,.5); opacity: 0; transition: opacity .2s;
+    pointer-events: none; z-index: 40;
+  }
+  .zielkreis.sichtbar { opacity: 1; }
+  .zielkreis.treffer { border-color: #9be15d; background: rgba(155,225,93,.12); }
+
+  /* Rundmenü */
+  .abdunkeln { position: absolute; inset: 0; background: rgba(0,0,0,.55); z-index: 60; display: none; }
+  .abdunkeln.offen { display: block; }
+  .rundmenue { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  .rm-mitte {
+    position: absolute; width: 16vmin; height: 16vmin; margin: -8vmin 0 0 -8vmin;
+    border-radius: 50%; background: #fff; display: grid; place-items: center;
+    box-shadow: 0 0 0 1vmin rgba(255,255,255,.25);
+    font-weight: 700; font-size: 2.2vmin; color: #163650; text-align: center;
+  }
+  .rm-punkt {
+    position: absolute; width: 13vmin; height: 13vmin; margin: -6.5vmin 0 0 -6.5vmin;
+    border-radius: 50%; background: #f7f5ef; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: .6vmin;
+    font-size: 1.8vmin; font-weight: 700; color: #163650;
+    box-shadow: 0 .6vmin 1.6vmin rgba(0,0,0,.4);
+  }
+  .rm-punkt svg { width: 5vmin; height: 5vmin; }
+  .rm-punkt.aus { opacity: .4; }
+  .rm-punkt.gedrueckt { transform: scale(.94); }
+
+  /* Kurze Meldung */
+  .toast {
+    position: absolute; left: 50%; bottom: 6vmin; transform: translateX(-50%);
+    background: rgba(0,0,0,.8); color: #fff; padding: 1.4vmin 2.6vmin; border-radius: 3vmin;
+    font-size: 2.2vmin; z-index: 90; opacity: 0; transition: opacity .25s; pointer-events: none;
+  }
+  .toast.zeigen { opacity: 1; }
+
+  /* ----------------------------- Admin ----------------------------- */
+  .admin {
+    position: absolute; inset: 0; z-index: 100; display: none;
+    background: rgba(8,16,26,.82); align-items: center; justify-content: center;
+    font-size: 15px; color: #1b2430;
+  }
+  .admin.offen { display: flex; }
+  .pin, .adminseite { background: #fff; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  .pin { padding: 28px 34px; text-align: center; width: 340px; }
+  .pin input { font-size: 26px; width: 160px; text-align: center; letter-spacing: 10px; padding: 6px; margin: 14px 0; }
+  .adminseite { width: min(1100px, 92vw); height: min(700px, 88vh); display: flex; flex-direction: column; overflow: hidden; }
+  .as-kopf { padding: 14px 20px; background: #1b2430; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+  .as-koerper { flex: 1; display: flex; min-height: 0; }
+  .as-reiter { width: 210px; background: #f1f3f6; padding: 10px 0; }
+  .as-reiter div { padding: 10px 18px; cursor: pointer; }
+  .as-reiter div.aktiv { background: #fff; border-left: 4px solid #2b6cb0; font-weight: 600; }
+  .as-inhalt { flex: 1; padding: 20px 26px; overflow: auto; touch-action: pan-y; }
+  .as-inhalt h2 { margin-top: 0; }
+  .as-inhalt table { border-collapse: collapse; width: 100%; }
+  .as-inhalt td, .as-inhalt th { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e3e6ea; }
+  .as-inhalt label { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eef0f3; gap: 20px; }
+  .as-fuss { padding: 12px 20px; border-top: 1px solid #e3e6ea; display: flex; gap: 10px; justify-content: flex-end; }
+  .as-fuss button, .pin button { padding: 8px 18px; font-size: 15px; border-radius: 6px; border: 1px solid #c5ccd6; background: #fff; cursor: pointer; }
+  .as-fuss button.primaer, .pin button.primaer { background: #2b6cb0; color: #fff; border-color: #2b6cb0; }
+  .hinweis-klein { color: #6b7685; font-size: 13px; }
+  .entwurf-marke {
+    position: absolute; left: 50%; top: 1.2vmin; transform: translateX(-50%);
+    color: rgba(255,255,255,.55); font-size: 1.6vmin; letter-spacing: .3vmin; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="entwurf-marke">ENTWURF · Admin: Strg+Umschalt+A, PIN 1234</div>
+<div id="ebene-baelle"></div>
+<div id="ebene-fenster"></div>
+<div class="zielkreis" id="zielkreis"></div>
+<div class="abdunkeln" id="abdunkeln"><div class="rundmenue" id="rundmenue"></div></div>
+<div class="toast" id="toast"></div>
+<div class="admin" id="admin"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ======================= Daten (später: modul.js je Modul) ======================= */
+  const SYMBOLE = {
+    spiele: '<svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" rx="12" fill="#fff"/><g fill="#d62828"><circle cx="35" cy="35" r="7"/><circle cx="65" cy="35" r="7"/><circle cx="50" cy="50" r="7"/><circle cx="35" cy="65" r="7"/><circle cx="65" cy="65" r="7"/></g></svg>',
+    werkzeuge: '<svg viewBox="0 0 100 100"><path d="M70 18a16 16 0 0 0-19 20L22 67a7 7 0 0 0 10 10l29-29a16 16 0 0 0 20-19l-10 10-9-2-2-9z" fill="#fff"/></svg>',
+    uhr: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="32" fill="#fff"/><path d="M50 30v21l14 9" stroke="#1d7a8c" stroke-width="7" fill="none" stroke-linecap="round"/></svg>',
+    whiteboard: '<svg viewBox="0 0 100 100"><rect x="20" y="22" width="60" height="48" rx="5" fill="#fff"/><path d="M30 58c8-14 14 6 22-8s12 2 18-6" stroke="#1d4ed8" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M40 78h20" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>',
+    info: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="30" fill="#fff"/><circle cx="50" cy="36" r="5" fill="#b7791f"/><rect x="45" y="46" width="10" height="24" rx="4" fill="#b7791f"/></svg>',
+    monopoly: '<svg viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" fill="#cde6d0" stroke="#000" stroke-width="3"/><rect x="30" y="30" width="40" height="40" fill="none" stroke="#000" stroke-width="2"/><rect x="14" y="14" width="16" height="16" fill="#ed1b24"/><rect x="70" y="70" width="16" height="16" fill="#0072bb"/></svg>',
+    schach: '<svg viewBox="0 0 100 100"><path d="M40 80h20l-3-22c6-3 8-9 6-14l-7-6 6-6-8-4h-8l-8 4 6 6-7 6c-2 5 0 11 6 14z" fill="#222"/><rect x="34" y="80" width="32" height="6" rx="2" fill="#222"/></svg>',
+    touchtest: '<svg viewBox="0 0 100 100"><circle cx="38" cy="45" r="12" fill="#2f81f7"/><circle cx="64" cy="40" r="12" fill="#7ee787"/><circle cx="54" cy="66" r="12" fill="#ff7b72"/></svg>'
+  };
+  // Jeder Eintrag: ein Ball. art: 'ordner' (enthält Apps) oder 'app'.
+  // oeffnen: 'vollbild' (Spiele) oder 'fenster' (kleine Apps, maximierbar)
+  const BAELLE = [
+    { id: 'spiele', name: 'Spiele', farbe: '#d62828', art: 'ordner', inhalt: [
+      { id: 'monopoly', name: 'Monopoly', art: 'Spiel · 2–4 Spieler', oeffnen: 'vollbild' },
+      { id: 'schach', name: 'Schach', art: 'Spiel · 2 Spieler · 3D', oeffnen: 'vollbild' }] },
+    { id: 'werkzeuge', name: 'Werkzeuge', farbe: '#4a5568', art: 'ordner', inhalt: [
+      { id: 'touchtest', name: 'Touch-Test', art: 'Werkzeug', oeffnen: 'vollbild' }] },
+    { id: 'uhr', name: 'Uhr · Timer', farbe: '#1d7a8c', art: 'app', oeffnen: 'fenster' },
+    { id: 'whiteboard', name: 'Whiteboard', farbe: '#1d4ed8', art: 'app', oeffnen: 'vollbild' },
+    { id: 'info', name: 'Info', farbe: '#b7791f', art: 'app', oeffnen: 'fenster' }
+  ];
+  const VERSIONEN = [
+    ['Startoberfläche', '0.1.0', 'Entwurf'], ['Gemeinsame Bausteine', '–', 'noch nicht angelegt'],
+    ['Monopoly', '–', 'wird bei nächster Änderung eingeführt'], ['Schach', '–', 'wird bei nächster Änderung eingeführt'],
+    ['Touch-Test', '–', 'wird bei nächster Änderung eingeführt'], ['Uhr · Timer', '–', 'noch nicht gebaut'],
+    ['Whiteboard', '–', 'noch nicht gebaut'], ['Info', '–', 'noch nicht gebaut']
+  ];
+
+  /* ======================= Hilfen ======================= */
+  const $ = id => document.getElementById(id);
+  const vmin = () => Math.min(innerWidth, innerHeight) / 100;
+  let toastZeit = 0;
+  function toast(text) {
+    const t = $('toast'); t.textContent = text; t.classList.add('zeigen');
+    clearTimeout(toastZeit); toastZeit = setTimeout(() => t.classList.remove('zeigen'), 2200);
+  }
+  // Welche Tischkante liegt einem Punkt am nächsten? → Winkel, damit Fenster zum Nutzer zeigen
+  function winkelZurKante(x, y) {
+    const d = [[innerHeight - y, 0], [y, 180], [x, 90], [innerWidth - x, -90]];
+    d.sort((a, b) => a[0] - b[0]);
+    return d[0][1];
+  }
+  const einstellung = { ballGroesse: 15, tempo: 1, ton: true };
+
+  /* ======================= Bälle (mit einfacher Physik) ======================= */
+  function ballSVG(b) {
+    // Text läuft zweimal im Kreis (oben und unten), damit man ihn von beiden Seiten lesen kann
+    const t = b.name.toUpperCase();
+    return `<svg viewBox="0 0 100 100">
+      <defs><path id="o-${b.id}" d="M 12 50 A 38 38 0 0 1 88 50"/><path id="u-${b.id}" d="M 88 50 A 38 38 0 0 1 12 50"/></defs>
+      <circle cx="50" cy="50" r="30" fill="${b.farbe}"/>
+      <g transform="translate(26 26) scale(.48)">${SYMBOLE[b.id]}</g>
+      <text class="ring-text" fill="${b.farbe}" text-anchor="middle"><textPath href="#o-${b.id}" startOffset="50%">${t}</textPath></text>
+      <text class="ring-text" fill="${b.farbe}" text-anchor="middle"><textPath href="#u-${b.id}" startOffset="50%">${t}</textPath></text>
+    </svg>`;
+  }
+
+  const baelle = BAELLE.map((d, k) => {
+    const el = document.createElement('div');
+    el.className = 'ball';
+    el.innerHTML = ballSVG(d);
+    $('ebene-baelle').appendChild(el);
+    const w = Math.random() * Math.PI * 2;
+    return {
+      d, el,
+      x: innerWidth * (0.2 + 0.6 * Math.random()), y: innerHeight * (0.2 + 0.6 * Math.random()),
+      vx: Math.cos(w) * 30, vy: Math.sin(w) * 30,          // Pixel pro Sekunde
+      dreh: Math.random() * 360, drehV: (Math.random() - 0.5) * 12,
+      gehalten: null                                        // Finger, der den Ball hält
+    };
+  });
+
+  function radius() { return einstellung.ballGroesse * vmin() / 2; }
+
+  /* Physik in kleinen Teilschritten (1/240 s): so bleibt die "Gummiband"-Feder stabil,
+     auch wenn ein Bild einmal länger dauert. */
+  const FEDER = 600;          // Stärke des Gummibands zwischen Finger und Ball
+  const DAEMPFUNG = 34;       // bremst das Nachschwingen (größer = weniger Schwingen)
+  const MASSE_GEHALTEN = 4;   // ein gehaltener Ball ist "schwerer" und schiebt andere weg
+  function physik(dt) {
+    const schritte = Math.max(1, Math.ceil(dt * 240));
+    for (let k = 0; k < schritte; k++) teilschritt(dt / schritte);
+    for (const b of baelle) b.el.style.transform = `translate(${b.x}px, ${b.y}px) rotate(${b.dreh}deg)`;
+  }
+
+  function teilschritt(dt) {
+    const r = radius(), W = innerWidth, H = innerHeight;
+    const treib = 2.2 * vmin() * einstellung.tempo;          // Wunsch-Geschwindigkeit beim Treiben
+    for (const b of baelle) {
+      if (b.gehalten) {
+        // Gummiband: Kraft zum Finger hin, Dämpfung gegen das Nachschwingen
+        b.vx += (FEDER * (b.zx - b.x) - DAEMPFUNG * b.vx) * dt;
+        b.vy += (FEDER * (b.zy - b.y) - DAEMPFUNG * b.vy) * dt;
+      } else {
+        // Abbremsen bis zur Treibgeschwindigkeit (nach einem Schuss), nie ganz anhalten
+        const v = Math.hypot(b.vx, b.vy);
+        if (v > treib) { const f = Math.max(treib / v, 1 - 0.9 * dt); b.vx *= f; b.vy *= f; }
+        else if (v < treib * 0.6) { const w = Math.random() * Math.PI * 2; b.vx += Math.cos(w) * treib * dt; b.vy += Math.sin(w) * treib * dt; }
+      }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      b.dreh += b.drehV * dt;
+      // Abprallen am Bildschirmrand (etwas Energie geht verloren)
+      if (b.x < r) { b.x = r; b.vx = Math.abs(b.vx) * 0.85; }
+      if (b.x > W - r) { b.x = W - r; b.vx = -Math.abs(b.vx) * 0.85; }
+      if (b.y < r) { b.y = r; b.vy = Math.abs(b.vy) * 0.85; }
+      if (b.y > H - r) { b.y = H - r; b.vy = -Math.abs(b.vy) * 0.85; }
+    }
+    // Zusammenstöße zwischen Bällen: Stoß nach Masse aufgeteilt, leicht gedämpft (0.9),
+    // Überlappung nur teilweise pro Schritt auflösen → weich statt ruckartig
+    for (let i = 0; i < baelle.length; i++) for (let j = i + 1; j < baelle.length; j++) {
+      const a = baelle[i], c = baelle[j];
+      const dx = c.x - a.x, dy = c.y - a.y, abst = Math.hypot(dx, dy);
+      if (abst === 0 || abst >= 2 * r) continue;
+      const nx = dx / abst, ny = dy / abst, ueber = 2 * r - abst;
+      const ma = a.gehalten ? MASSE_GEHALTEN : 1, mc = c.gehalten ? MASSE_GEHALTEN : 1;
+      const anteilA = mc / (ma + mc), anteilC = ma / (ma + mc);   // der Leichtere weicht mehr aus
+      const schieb = ueber * 0.5;
+      a.x -= nx * schieb * anteilA; a.y -= ny * schieb * anteilA;
+      c.x += nx * schieb * anteilC; c.y += ny * schieb * anteilC;
+      const rel = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;       // Annäherungsgeschwindigkeit
+      if (rel > 0) {
+        const stoss = (1 + 0.9) * rel / (1 / ma + 1 / mc);
+        a.vx -= stoss / ma * nx; a.vy -= stoss / ma * ny;
+        c.vx += stoss / mc * nx; c.vy += stoss / mc * ny;
+      }
+    }
+  }
+
+  /* ======================= Fenster (Ordner und kleine Apps) ======================= */
+  let fensterZ = 10;
+  function fensterOeffnen(ball, x, y) {
+    const d = ball.d;
+    // Ist das Fenster schon offen? Dann nur nach vorne holen.
+    const offen = document.querySelector(`.fenster[data-id="${d.id}"]`);
+    if (offen) { offen.style.zIndex = ++fensterZ; return; }
+    const el = document.createElement('div');
+    el.className = 'fenster';
+    el.dataset.id = d.id;
+    el.style.setProperty('--fc', d.farbe);
+    const maxKnopf = d.art === 'app' ? '<div class="fk" data-tu="max">⤢</div>' : '';
+    let inhalt;
+    if (d.art === 'ordner') {
+      inhalt = '<div class="kacheln">' + d.inhalt.map(a => `
+        <div class="kachel" data-tu="app" data-app="${a.id}">
+          <div class="bild" style="background:${d.farbe}22">${SYMBOLE[a.id]}</div>
+          <div class="name">${a.name}</div><div class="art">${a.art}</div></div>`).join('') + '</div>';
+    } else if (d.id === 'uhr') {
+      inhalt = '<div class="uhr"><div class="zeit">--:--:--</div><div class="datum"></div></div>';
+    } else {
+      inhalt = `<div class="platzhalter">${d.name}<br><small>kommt in V1</small></div>`;
+    }
+    el.innerHTML = `<div class="kopf"><span class="titel">${d.name}</span>${maxKnopf}<div class="fk" data-tu="zu">✕</div></div>
+      <div class="inhalt">${inhalt}</div><div class="griff" data-tu="griff"></div>`;
+    $('ebene-fenster').appendChild(el);
+    // Startlage: neben dem Ball, zur nächsten Tischkante gedreht
+    const zustand = { x, y, w: winkelZurKante(x, y), s: 1, max: false };
+    const halbB = el.offsetWidth / 2, halbH = el.offsetHeight / 2;
+    zustand.x = Math.min(Math.max(x, halbB * 0.6), innerWidth - halbB * 0.6);
+    zustand.y = Math.min(Math.max(y, halbH * 0.6), innerHeight - halbH * 0.6);
+    el._z = zustand;
+    el.style.zIndex = ++fensterZ;
+    fensterSetzen(el);
+  }
+  function fensterSetzen(el) {
+    const z = el._z;
+    if (z.max) {   // maximiert: ganzer Bildschirm, zur gewählten Kante gedreht
+      const quer = z.w === 90 || z.w === -90;
+      el.style.width = (quer ? innerHeight : innerWidth) + 'px';
+      el.style.height = (quer ? innerWidth : innerHeight) + 'px';
+      el.style.transform = `translate(${innerWidth / 2}px, ${innerHeight / 2}px) translate(-50%, -50%) rotate(${z.w}deg)`;
+      return;
+    }
+    el.style.width = ''; el.style.height = '';
+    el.style.transform = `translate(${z.x}px, ${z.y}px) translate(-50%, -50%) rotate(${z.w}deg) scale(${z.s})`;
+  }
+
+  /* ======================= Touch-Auswertung =======================
+     Eigene Auswertung mit Pointer Events (nicht "click"), damit mehrere
+     Finger gleichzeitig verschiedene Dinge tun können. */
+  const finger = new Map();   // pointerId → { art, ... }
+
+  document.addEventListener('pointerdown', e => {
+    if ($('admin').classList.contains('offen')) return;          // Admin bedient man mit Maus
+    const t = e.target;
+    const p = { x: e.clientX, y: e.clientY, t0: performance.now(), sx: e.clientX, sy: e.clientY };
+
+    // 1) Menüknopf ziehen
+    const knopf = t.closest('.menueknopf');
+    if (knopf) { finger.set(e.pointerId, Object.assign(p, { art: 'knopf', el: knopf })); knopf.classList.remove('zurueck'); $('zielkreis').classList.add('sichtbar'); return; }
+
+    // 2) Rundmenü
+    if (t.closest('#abdunkeln')) {
+      const punkt = t.closest('.rm-punkt');
+      finger.set(e.pointerId, Object.assign(p, { art: 'rm', el: punkt }));
+      if (punkt) punkt.classList.add('gedrueckt');
+      return;
+    }
+
+    // 3) Fenster: Knopf, Kachel, Griff oder Fenster selbst (verschieben/drehen/zoomen)
+    const fen = t.closest('.fenster');
+    if (fen) {
+      fen.style.zIndex = ++fensterZ;
+      const tu = t.closest('[data-tu]');
+      if (tu && tu.dataset.tu !== 'griff') { finger.set(e.pointerId, Object.assign(p, { art: 'tippen', el: tu, fen })); tu.classList.add('gedrueckt'); return; }
+      if (fen._z.max) return;
+      finger.set(e.pointerId, Object.assign(p, { art: tu ? 'griff' : 'fenster', fen }));
+      gesteStart(fen);
+      return;
+    }
+
+    // 4) Ball: festhalten, ziehen, loslassen = anschießen; kurzes Tippen = öffnen
+    const ballEl = t.closest('.ball');
+    if (ballEl) {
+      const b = baelle.find(x => x.el === ballEl);
+      if (b.gehalten) return;
+      b.gehalten = true; b.zx = b.x; b.zy = b.y;   // Ziel des Gummibands = Finger
+      ballEl.classList.add('gedrueckt');
+      finger.set(e.pointerId, Object.assign(p, { art: 'ball', b }));
+    }
+  });
+
+  document.addEventListener('pointermove', e => {
+    const f = finger.get(e.pointerId); if (!f) return;
+    const x = e.clientX, y = e.clientY;
+    if (f.art === 'ball') {
+      f.b.zx = x; f.b.zy = y;          // Ball wird vom Gummiband hinterhergezogen
+    } else if (f.art === 'knopf') {
+      f.el.style.left = x + 'px'; f.el.style.top = y + 'px';
+      $('zielkreis').classList.toggle('treffer', imZiel(x, y));
+    } else if (f.art === 'tippen' && !f.fen._z.max && Math.hypot(x - f.sx, y - f.sy) > 2.5 * vmin()) {
+      // Finger lag auf einer Kachel oder einem Knopf, bewegt sich aber → wird zur Fenster-Geste.
+      // So lässt sich ein Fenster überall anfassen, auch wenn es voller Kacheln ist.
+      f.el.classList.remove('gedrueckt');
+      f.art = 'fenster'; f.x = x; f.y = y;
+      gesteStart(f.fen);
+    } else if (f.art === 'fenster' || f.art === 'griff') {
+      f.lx = f.x; f.ly = f.y;          // vorige Position (für Ziehen mit Drehen)
+      f.x = x; f.y = y; gesteBewegen(f.fen, f);
+    }
+    f.x = x; f.y = y;
+  });
+
+  function loslassen(e, abbruch) {
+    const f = finger.get(e.pointerId); if (!f) return;
+    finger.delete(e.pointerId);
+    const weg = Math.hypot(e.clientX - f.sx, e.clientY - f.sy), dauer = performance.now() - f.t0;
+    const getippt = !abbruch && weg < 2.5 * vmin() && dauer < 450;
+
+    if (f.art === 'ball') {
+      const b = f.b; b.gehalten = null; b.el.classList.remove('gedrueckt');
+      if (getippt) { b.vx = 0; b.vy = 0; ballGetippt(b); return; }
+      // Beim Loslassen fliegt der Ball mit seiner eigenen Geschwindigkeit weiter
+      // (die hat er vom Gummiband) – nur nach oben begrenzt.
+      const max = 160 * vmin(), v = Math.hypot(b.vx, b.vy);
+      if (v > max) { b.vx *= max / v; b.vy *= max / v; }
+    } else if (f.art === 'knopf') {
+      $('zielkreis').classList.remove('sichtbar', 'treffer');
+      const treffer = !abbruch && imZiel(e.clientX, e.clientY);
+      f.el.classList.add('zurueck'); knopfZurueck(f.el);
+      if (treffer) rundmenueOeffnen(f.el.dataset.seite);
+    } else if (f.art === 'rm') {
+      if (f.el) f.el.classList.remove('gedrueckt');
+      if (!getippt) return;
+      if (f.el && f.el === e.target.closest('.rm-punkt')) rundmenuePunkt(f.el.dataset.p);
+      else if (!f.el) rundmenueZu();
+    } else if (f.art === 'tippen') {
+      f.el.classList.remove('gedrueckt');
+      if (!getippt || f.el !== e.target.closest('[data-tu]')) return;
+      const tu = f.el.dataset.tu;
+      if (tu === 'zu') f.fen.remove();
+      else if (tu === 'max') { f.fen._z.max = !f.fen._z.max; f.fen.classList.toggle('maximiert', f.fen._z.max); f.el.textContent = f.fen._z.max ? '⤡' : '⤢'; fensterSetzen(f.fen); }
+      else if (tu === 'app') appOeffnen(f.el.dataset.app);
+    } else {
+      gesteStart(f.fen);     // übrige Finger neu als Ausgangslage nehmen
+    }
+  }
+  document.addEventListener('pointerup', e => loslassen(e, false));
+  document.addEventListener('pointercancel', e => loslassen(e, true));
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  /* Fenster-Geste: 1 Finger verschiebt, 2 Finger verschieben + drehen + vergrößern.
+     Gemerkt wird die Lage beim Start; jede Bewegung wird relativ dazu berechnet. */
+  function fingerAuf(fen) { return [...finger.values()].filter(f => f.fen === fen && (f.art === 'fenster' || f.art === 'griff')); }
+  function gesteStart(fen) {
+    const fs = fingerAuf(fen);
+    fs.forEach(f => { f.ax = f.x; f.ay = f.y; });
+    fen._start = Object.assign({}, fen._z);
+  }
+  function gesteBewegen(fen, f) {
+    const fs = fingerAuf(fen), s = fen._start, z = fen._z;
+    if (fs.length >= 2) {
+      const [a, b] = fs;
+      const w0 = Math.atan2(b.ay - a.ay, b.ax - a.ax), w1 = Math.atan2(b.y - a.y, b.x - a.x);
+      const d0 = Math.hypot(b.ax - a.ax, b.ay - a.ay), d1 = Math.hypot(b.x - a.x, b.y - a.y);
+      z.x = s.x + ((a.x + b.x) - (a.ax + b.ax)) / 2;
+      z.y = s.y + ((a.y + b.y) - (a.ay + b.ay)) / 2;
+      z.w = s.w + (w1 - w0) * 180 / Math.PI;
+      z.s = Math.min(1.6, Math.max(0.6, s.s * d1 / Math.max(1, d0)));    // nicht zu klein, nicht zu groß
+    } else if (f.art === 'griff') {
+      // Maus: an der Ecke ziehen vergrößert (Entfernung zur Fenstermitte)
+      const d0 = Math.hypot(f.ax - s.x, f.ay - s.y), d1 = Math.hypot(f.x - s.x, f.y - s.y);
+      z.s = Math.min(1.6, Math.max(0.6, s.s * d1 / Math.max(1, d0)));
+    } else {
+      // Ein Finger: Ziehen wie ein Blatt Papier auf dem Tisch. Der angefasste Punkt folgt
+      // dem Finger; liegt er nicht in der Mitte, dreht sich das Fenster in Zugrichtung mit.
+      const rx = z.x - f.lx, ry = z.y - f.ly;                  // vom Finger zur Fenstermitte (vorher)
+      const nx = z.x - f.x, ny = z.y - f.y;                    // dasselbe nach der Bewegung
+      const laenge = Math.hypot(rx, ry);
+      const halbDiag = Math.hypot(fen.offsetWidth, fen.offsetHeight) / 2 * z.s;
+      let dreh = 0;
+      if (laenge > 1 && Math.hypot(nx, ny) > 1) {
+        dreh = Math.atan2(ny, nx) - Math.atan2(ry, rx);
+        if (dreh > Math.PI) dreh -= 2 * Math.PI; else if (dreh < -Math.PI) dreh += 2 * Math.PI;
+        dreh *= 0.5 * Math.min(1, laenge / halbDiag);          // nahe der Mitte: kaum Drehung
+      }
+      const cos = Math.cos(dreh), sin = Math.sin(dreh);
+      z.x = f.x + rx * cos - ry * sin;
+      z.y = f.y + rx * sin + ry * cos;
+      z.w += dreh * 180 / Math.PI;
+    }
+    // Die Fenstermitte bleibt immer auf dem Bildschirm
+    z.x = Math.min(Math.max(z.x, 0), innerWidth); z.y = Math.min(Math.max(z.y, 0), innerHeight);
+    fensterSetzen(fen);
+  }
+
+  /* ======================= Öffnen ======================= */
+  function ballGetippt(b) {
+    const d = b.d;
+    if (d.art === 'ordner' || d.oeffnen === 'fenster') fensterOeffnen(b, b.x, b.y);
+    else appOeffnen(d.id);
+  }
+  function appOeffnen(id) {
+    // Im Entwurf nur eine Meldung. In V1: Wechsel zur Seite der App (Vollbild).
+    const namen = { monopoly: 'Monopoly', schach: 'Schach', touchtest: 'Touch-Test', whiteboard: 'Whiteboard' };
+    toast((namen[id] || id) + ' würde jetzt im Vollbild starten.');
+  }
+
+  /* ======================= Menüknopf und Rundmenü ======================= */
+  const KNOEPFE = { untenlinks: { w: 0 }, obenrechts: { w: 180 } };
+  const knopfEl = {};
+  const SYM_KNOPF = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#163650"/><g fill="#9be15d"><circle cx="50" cy="26" r="7"/><circle cx="74" cy="50" r="7"/><circle cx="50" cy="74" r="7"/><circle cx="26" cy="50" r="7"/></g></svg>';
+  Object.keys(KNOEPFE).forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'menueknopf zurueck';
+    el.dataset.seite = s;
+    el.innerHTML = SYM_KNOPF;
+    el.style.transform = `rotate(${KNOEPFE[s].w}deg)`;
+    document.body.appendChild(el);
+    knopfEl[s] = el;
+    knopfZurueck(el);
+  });
+  function knopfZurueck(el) {
+    const u = 6 * vmin();
+    if (el.dataset.seite === 'untenlinks') { el.style.left = u + 'px'; el.style.top = (innerHeight - u) + 'px'; }
+    else { el.style.left = (innerWidth - u) + 'px'; el.style.top = u + 'px'; }
+  }
+  function imZiel(x, y) { return Math.hypot(x - innerWidth / 2, y - innerHeight / 2) < 17 * vmin(); }
+
+  const RM_SYM = {
+    ton: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#163650"/><path d="M16 8a5 5 0 0 1 0 8" stroke="#163650" stroke-width="2" fill="none"/></svg>',
+    leiser: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#163650"/><path d="M16 12h5" stroke="#163650" stroke-width="2"/></svg>',
+    lauter: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#163650"/><path d="M16 12h5M18.5 9.5v5" stroke="#163650" stroke-width="2"/></svg>',
+    drehen: '<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 1 2 5" stroke="#163650" stroke-width="2" fill="none"/><path d="M3 15l4 3 1-5" fill="#163650"/></svg>',
+    hilfe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="#163650" stroke-width="2" fill="none"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7" stroke="#163650" stroke-width="2" fill="none"/><circle cx="12" cy="17" r="1.2" fill="#163650"/></svg>',
+    schliessen: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="#163650" stroke-width="2.4"/></svg>'
+  };
+  const lautstaerke = { wert: 70 };
+  function rundmenueOeffnen(seite) {
+    const w = KNOEPFE[seite].w;
+    const punkte = [
+      ['ton', einstellung.ton ? 'Ton an' : 'Ton aus'], ['leiser', 'Leiser'], ['lauter', 'Lauter'],
+      ['drehen', 'Drehen'], ['hilfe', 'Hilfe'], ['schliessen', 'Schließen']
+    ];
+    const r = 17 * vmin();
+    $('rundmenue').style.transform = `rotate(${w}deg)`;
+    $('rundmenue').innerHTML = `<div class="rm-mitte">Lautstärke<br>${lautstaerke.wert} %</div>` + punkte.map((p, k) => {
+      const a = (-90 + k * 360 / punkte.length) * Math.PI / 180;
+      const aus = p[0] === 'schliessen' ? ' aus' : '';
+      return `<div class="rm-punkt${aus}" data-p="${p[0]}" style="left:${Math.cos(a) * r}px;top:${Math.sin(a) * r}px">${RM_SYM[p[0]]}<span>${p[1]}</span></div>`;
+    }).join('');
+    $('rundmenue').dataset.seite = seite;
+    $('abdunkeln').classList.add('offen');
+  }
+  function rundmenueZu() { $('abdunkeln').classList.remove('offen'); }
+  function rundmenuePunkt(p) {
+    const seite = $('rundmenue').dataset.seite;
+    if (p === 'ton') einstellung.ton = !einstellung.ton;
+    else if (p === 'leiser') lautstaerke.wert = Math.max(0, lautstaerke.wert - 10);
+    else if (p === 'lauter') lautstaerke.wert = Math.min(100, lautstaerke.wert + 10);
+    else if (p === 'drehen') { KNOEPFE[seite].w = (KNOEPFE[seite].w + 180) % 360; toast('Menü dreht sich zur anderen Seite (in Apps: die App dreht sich).'); }
+    else if (p === 'hilfe') { rundmenueZu(); toast('Bälle antippen zum Öffnen, wischen zum Anschießen. Fenster: ziehen (dreht sich mit), mit zwei Fingern vergrößern.'); return; }
+    else if (p === 'schliessen') { toast('„Schließen“ gibt es nur in Apps – führt zurück zur Startoberfläche.'); return; }
+    rundmenueOeffnen(seite);
+  }
+
+  /* ======================= Admin-Bereich ======================= */
+  const REITER = ['Versionen', 'Bälle & Ordner', 'Ruhezustand', 'Ton', 'Verhalten', 'Spielstände', 'Diagnose', 'Sicherheit'];
+  let reiter = 'Versionen', fps = 0;
+
+  document.addEventListener('keydown', e => {
+    // Strg+Umschalt+A öffnet den Admin-Bereich; Esc schließt ihn
+    if (e.ctrlKey && e.shiftKey && e.code === 'KeyA') { e.preventDefault(); pinZeigen(); }
+    else if (e.key === 'Escape' && $('admin').classList.contains('offen')) adminZu();
+  });
+  function pinZeigen() {
+    $('admin').innerHTML = `<div class="pin"><h3 style="margin:0">Admin-Bereich</h3>
+      <div class="hinweis-klein">PIN eingeben (im Entwurf: 1234)</div>
+      <input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+      <div id="pin-fehler" class="hinweis-klein" style="color:#c53030;min-height:18px"></div>
+      <button onclick="window.__adminZu()">Abbrechen</button> <button class="primaer" id="pin-ok">Anmelden</button></div>`;
+    $('admin').classList.add('offen');
+    const feld = $('pin'); feld.focus();
+    const pruefen = () => { if (feld.value === '1234') adminZeigen(); else { $('pin-fehler').textContent = 'Falsche PIN'; feld.value = ''; } };
+    $('pin-ok').onclick = pruefen;
+    feld.addEventListener('keydown', e => { if (e.key === 'Enter') pruefen(); });
+  }
+  function adminZu() { $('admin').classList.remove('offen'); $('admin').innerHTML = ''; }
+  window.__adminZu = adminZu;
+
+  function adminZeigen() {
+    $('admin').innerHTML = `<div class="adminseite">
+      <div class="as-kopf"><b>SueperSuite · Admin-Bereich</b><span class="hinweis-klein" style="color:#cbd5e0">Automatische Abmeldung nach 5 Min ohne Eingabe</span></div>
+      <div class="as-koerper"><div class="as-reiter">${REITER.map(r => `<div data-r="${r}" class="${r === reiter ? 'aktiv' : ''}">${r}</div>`).join('')}</div>
+      <div class="as-inhalt" id="as-inhalt"></div></div>
+      <div class="as-fuss"><button id="as-verwerfen">Verwerfen</button><button id="as-zu">Schließen</button><button class="primaer" id="as-speichern">Speichern</button></div></div>`;
+    $('admin').querySelectorAll('.as-reiter div').forEach(d => d.onclick = () => { reiter = d.dataset.r; adminZeigen(); });
+    $('as-zu').onclick = adminZu;
+    $('as-verwerfen').onclick = () => adminZeigen();
+    $('as-speichern').onclick = () => toast('Gespeichert (im Entwurf nur vorübergehend).');
+    reiterInhalt();
+  }
+  function reiterInhalt() {
+    const c = $('as-inhalt');
+    if (reiter === 'Versionen') {
+      c.innerHTML = `<h2>Versionen</h2><p class="hinweis-klein">Jedes Modul hat eine eigene Versionsnummer (HAUPT.NEBEN.FEHLER). So sieht man, ob auf dem Tisch die richtige Version läuft.</p>
+        <table><tr><th>Modul</th><th>Version</th><th>Stand</th></tr>${VERSIONEN.map(v => `<tr><td>${v[0]}</td><td><b>${v[1]}</b></td><td class="hinweis-klein">${v[2]}</td></tr>`).join('')}</table>`;
+    } else if (reiter === 'Bälle & Ordner') {
+      c.innerHTML = `<h2>Bälle &amp; Ordner</h2><table><tr><th>Ball</th><th>Art</th><th>Inhalt</th><th>Sichtbar</th></tr>${BAELLE.map(b => `<tr><td><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${b.farbe}"></span> ${b.name}</td><td>${b.art === 'ordner' ? 'Ordner' : 'App (' + b.oeffnen + ')'}</td><td>${b.inhalt ? b.inhalt.map(a => a.name).join(', ') : '–'}</td><td><input type="checkbox" checked></td></tr>`).join('')}</table>
+        <p class="hinweis-klein">In V1: Name, Farbe, Symbol, Reihenfolge und Ordnerinhalt bearbeiten; Apps „in Wartung“ ausblenden.</p>`;
+    } else if (reiter === 'Ruhezustand') {
+      c.innerHTML = `<h2>Ruhezustand</h2>
+        <label>Nach so vielen Minuten ohne Berührung alles schließen <input type="number" value="10" min="1" max="120" style="width:70px"></label>
+        <label>Bildschirmschoner <input type="checkbox"></label>
+        <label>Nachtruhe von / bis <span><input type="time" value="20:00"> – <input type="time" value="06:00"></span></label>`;
+    } else if (reiter === 'Ton') {
+      c.innerHTML = `<h2>Ton</h2>
+        <label>Gesamtlautstärke <input type="range" min="0" max="100" value="80"></label>
+        <label>Höchste Lautstärke für Nutzer <input type="range" min="0" max="100" value="100"></label>`;
+    } else if (reiter === 'Verhalten') {
+      c.innerHTML = `<h2>Verhalten</h2><p class="hinweis-klein">Änderungen sind sofort im Hintergrund zu sehen.</p>
+        <label>Ballgröße <input id="v-groesse" type="range" min="10" max="22" value="${einstellung.ballGroesse}"></label>
+        <label>Treib-Tempo <input id="v-tempo" type="range" min="0" max="3" step="0.1" value="${einstellung.tempo}"></label>
+        <label>Fenster: kleinste / größte Größe <span>60 % – 160 %</span></label>
+        <label>Hintergrundbild <select><option>Verlauf (Standard)</option><option>Bild 1</option></select></label>`;
+      $('v-groesse').oninput = e => { einstellung.ballGroesse = +e.target.value; document.documentElement.style.setProperty('--ball', `calc(var(--e) * ${einstellung.ballGroesse})`); };
+      $('v-tempo').oninput = e => { einstellung.tempo = +e.target.value; };
+    } else if (reiter === 'Spielstände') {
+      c.innerHTML = `<h2>Spielstände</h2><table><tr><th>Spiel</th><th>Gespeichert</th><th></th></tr>
+        <tr><td>Monopoly</td><td>${localStorage.getItem('monopoly-spielstand-v1') ? 'ja' : 'nein'}</td><td><button>Löschen</button></td></tr>
+        <tr><td>Schach (Ansicht)</td><td>${localStorage.getItem('tischschach-view') ? 'ja' : 'nein'}</td><td><button>Löschen</button></td></tr></table>`;
+    } else if (reiter === 'Diagnose') {
+      c.innerHTML = `<h2>Diagnose</h2><table>
+        <tr><td>Bildschirm</td><td>${innerWidth} × ${innerHeight} px, Faktor ${devicePixelRatio}</td></tr>
+        <tr><td>Bilder pro Sekunde</td><td id="d-fps">${fps}</td></tr>
+        <tr><td>Letzte Fehlermeldungen</td><td>keine</td></tr></table>
+        <p><button>Touch-Test öffnen</button> <button onclick="location.reload()">Startseite neu laden</button></p>`;
+    } else {
+      c.innerHTML = `<h2>Sicherheit</h2><label>Neue PIN <input type="password" style="width:120px"></label><label>PIN wiederholen <input type="password" style="width:120px"></label>`;
+    }
+  }
+
+  /* ======================= Hauptschleife ======================= */
+  let letzte = performance.now(), bilder = 0, fpsZeit = letzte;
+  function schleife(jetzt) {
+    const dt = Math.min(0.05, (jetzt - letzte) / 1000); letzte = jetzt;
+    physik(dt);
+    bilder++;
+    if (jetzt - fpsZeit > 1000) {
+      fps = bilder; bilder = 0; fpsZeit = jetzt;
+      const el = $('d-fps'); if (el) el.textContent = fps;
+      // Uhr in offenen Uhr-Fenstern aktualisieren
+      document.querySelectorAll('.fenster[data-id="uhr"]').forEach(f => {
+        const d = new Date();
+        f.querySelector('.zeit').textContent = d.toLocaleTimeString('de-DE');
+        f.querySelector('.datum').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+      });
+    }
+    requestAnimationFrame(schleife);
+  }
+  requestAnimationFrame(schleife);
+  addEventListener('resize', () => Object.values(knopfEl).forEach(knopfZurueck));
+
+  // Für Bildschirmfotos/Tests
+  window.ENTWURF = { baelle, fensterOeffnen, rundmenueOeffnen, adminZeigen, pinZeigen, get reiter() { return reiter; }, set reiter(r) { reiter = r; } };
+})();
+</script>
+</body>
+</html>

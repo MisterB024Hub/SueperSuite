@@ -153,3 +153,19 @@ Architektur und Qualität:
 - Geprüft mit Playwright über `file://` bei blockiertem Netzwerk, 4K: Anstoß, zwei Finger
   gleichzeitig an zwei Stangen (Rot unten, Blau oben) schieben, seitlich wischen dreht die
   Stange, 20 s Spiel ohne Fehler, keine Netzwerkanfragen.
+
+## 14. Erste Version der Startoberfläche (17.12.2026)
+- Design-Entwurf (klickbarer Prototyp) vom Nutzer abgenommen; Wünsche dabei: gehaltener Ball
+  hängt wie an einem Gummiband am Finger, weichere Zusammenstöße; Ordner mit einem Finger
+  ziehen und dabei drehen, mit zwei Fingern vergrößern. Admin-Bereich freigegeben,
+  Ordner „Werkzeuge“ für alle sichtbar, übrige Empfehlungen übernommen (ENTSCHEIDUNGEN 20–28).
+- Gebaut: `start.html` + `start/` (Startoberfläche 1.0.0), `gemeinsam/` (1.0.0: Speicher,
+  Navigation, Hauptlautstärke, Fehlerprotokoll, Menüknopf), `apps/uhr/` (Uhr · Timer 1.0.0).
+  Monopoly, Schach, Kicker und Touch-Test bekamen Menüknopf und `modul.js` (je 1.1.0);
+  Touch-Test liegt jetzt in `werkzeuge/touchtest/`.
+- Beim Testen gefunden und behoben: Ist eine App stark beschäftigt (3D-Schach im Test), kam
+  ein kurzer Tipp im Rundmenü als „lang gedrückt“ an → im Menü zählt nur noch, dass der Finger
+  sich kaum bewegt hat. Beim Kicker lagen die Menüknöpfe auf seinen Pause-Knöpfen → Abstand
+  zur Kante je App einstellbar.
+- Neue Tests: `tests/start_logik_test.js` (111 Prüfungen), `tests/ui_start_test.py`
+  (38 Prüfungen mit echten Touch-Ereignissen). Noch nicht auf dem echten Tisch getestet.

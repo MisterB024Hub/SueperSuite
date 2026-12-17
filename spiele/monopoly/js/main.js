@@ -81,21 +81,14 @@
         ${knopf('✕ Zurück zur Übersicht', 'schliessen', null, 'start zweit')}
         ${knopf('Spiel starten', 'starten', null, 'start aktiv')}
       </div>
-      <p id="schliessen-hinweis" style="display:none;text-align:center;color:#b42318">
-        Das Fenster ließ sich nicht schließen. Bitte Alt+F4 drücken.</p>
     `);
   }
 
-  /* Browserfenster schließen → XStarter kehrt zur AppSuite zurück.
-     Klappt, wenn Chrome direkt per Befehl gestartet wurde (--kiosk ...).
+  /* Zurück zur Startoberfläche der Suite (gemeinsam/js/basis.js).
      Ein laufendes Spiel bleibt gespeichert und kann später fortgesetzt werden. */
   h.schliessen = () => {
     speichern();
-    window.close();
-    setTimeout(() => {
-      const hinweis = document.getElementById('schliessen-hinweis');
-      if (hinweis) hinweis.style.display = 'block';
-    }, 500);
+    SUITE.zurueckZurStart();
   };
 
   h.setAnzahl = a => { wahl.anzahl = a.n; startZeigen(); };
@@ -269,6 +262,11 @@
   MONO.debug = { get spiel() { return spiel; }, anzeige };
 
   /* ============================== Start ============================== */
+
+  /* Menüknopf der Suite in den Ecken (gemeinsam/js/menueknopf.js):
+     Ton, Lautstärke, Hilfe und "Schließen". Vor dem Schließen wird der
+     Spielstand gespeichert – deshalb keine Nachfrage nötig. */
+  SUITE.Menueknopf.einrichten({ modul: 'monopoly', schliessen: true, nachfrage: false, beimSchliessen: speichern });
 
   startZeigen();
 })();

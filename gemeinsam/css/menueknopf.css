@@ -1,0 +1,83 @@
+/* =====================================================================
+   menueknopf.css – Aussehen von Menüknopf und Rundmenü
+   ---------------------------------------------------------------------
+   Gehört zu gemeinsam/js/menueknopf.js. Alle Klassen beginnen mit "sm-"
+   (Suite-Menü), damit sie nicht mit den Klassen einer App kollidieren.
+   Größen in vmin (1 % der kürzeren Bildschirmseite) → skaliert auf jeder
+   Auflösung, auch in 4K.
+   ===================================================================== */
+
+/* Der Knopf in der Ecke (zwei Stück: unten links und oben rechts) */
+.sm-knopf {
+  position: fixed; left: 0; top: 0;
+  width: 7vmin; height: 7vmin; margin: -3.5vmin 0 0 -3.5vmin;
+  border-radius: 50%; background: #fff;
+  display: grid; place-items: center;
+  box-shadow: 0 .6vmin 1.6vmin rgba(0, 0, 0, .5);
+  z-index: 100000;              /* über allem, was eine App anzeigt */
+  touch-action: none;
+}
+.sm-knopf svg { width: 64%; height: 64%; pointer-events: none; }
+.sm-knopf.zurueck { transition: left .3s, top .3s; }
+.sm-knopf.anstupsen { animation: sm-stups .5s ease-in-out; }
+@keyframes sm-stups { 50% { box-shadow: 0 0 0 1.4vmin rgba(155, 225, 93, .6); } }
+
+/* Zielkreis in der Mitte: zeigt beim Ziehen, wo man loslassen muss */
+.sm-ziel {
+  position: fixed; left: 50%; top: 50%;
+  width: 34vmin; height: 34vmin; margin: -17vmin 0 0 -17vmin;
+  border-radius: 50%; border: .5vmin dashed rgba(255, 255, 255, .7);
+  background: rgba(0, 0, 0, .15);
+  opacity: 0; transition: opacity .2s;
+  pointer-events: none; z-index: 99999;
+}
+.sm-ziel.sichtbar { opacity: 1; }
+.sm-ziel.treffer { border-color: #9be15d; background: rgba(155, 225, 93, .18); }
+
+/* Abgedunkelte Ebene über allem, darauf das Rundmenü */
+.sm-ebene {
+  position: fixed; inset: 0; z-index: 100001;
+  background: rgba(0, 0, 0, .55); display: none;
+  font-family: "Segoe UI", Arial, sans-serif;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.sm-ebene.offen { display: block; }
+.sm-rund { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+
+.sm-mitte {
+  position: absolute; width: 16vmin; height: 16vmin; margin: -8vmin 0 0 -8vmin;
+  border-radius: 50%; background: #fff;
+  display: grid; place-items: center; text-align: center;
+  box-shadow: 0 0 0 1vmin rgba(255, 255, 255, .25);
+  font-weight: 700; font-size: 2.2vmin; color: #163650; line-height: 1.25;
+}
+.sm-mitte small { display: block; font-weight: 400; font-size: 1.5vmin; color: #5a6b7d; }
+
+.sm-punkt {
+  position: absolute; width: 13vmin; height: 13vmin; margin: -6.5vmin 0 0 -6.5vmin;
+  border-radius: 50%; background: #f7f5ef;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6vmin;
+  font-size: 1.8vmin; font-weight: 700; color: #163650; text-align: center;
+  box-shadow: 0 .6vmin 1.6vmin rgba(0, 0, 0, .4);
+}
+.sm-punkt svg { width: 5vmin; height: 5vmin; pointer-events: none; }
+.sm-punkt span { pointer-events: none; }
+.sm-punkt.aus { opacity: .45; }
+.sm-punkt.gedrueckt, .sm-hilfe .sm-ok.gedrueckt { transform: scale(.94); }
+.sm-punkt.warnung { background: #c53030; color: #fff; }
+.sm-punkt.warnung svg path { stroke: #fff; }
+
+/* Hilfe-Karte (erscheint an Stelle des Rundmenüs, gleich gedreht) */
+.sm-hilfe {
+  position: absolute; width: 70vmin; margin-left: -35vmin; transform: translateY(-50%);
+  background: #f7f5ef; color: #1b2430; border-radius: 2vmin;
+  padding: 3vmin 3.5vmin; box-shadow: 0 2vmin 5vmin rgba(0, 0, 0, .5);
+  font-size: 2.3vmin; line-height: 1.45;
+}
+.sm-hilfe h2 { margin: 0 0 1.5vmin; font-size: 3.2vmin; }
+.sm-hilfe .sm-hilfe-allgemein { margin-top: 1.6vmin; color: #3a4a5c; }
+.sm-hilfe .sm-version { color: #6b7685; font-size: 1.7vmin; margin-top: 2vmin; }
+.sm-hilfe .sm-ok {
+  display: inline-block; margin-top: 2.4vmin; padding: 1.4vmin 4vmin;
+  background: #163650; color: #fff; border-radius: 1.4vmin; font-weight: 700;
+}

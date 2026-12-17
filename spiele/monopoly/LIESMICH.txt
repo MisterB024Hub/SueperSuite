@@ -6,13 +6,19 @@ Starten
 monopoly.html im Browser öffnen (Chrome oder Edge). Kein Internet nötig.
 Alle Dateien im Ordner zusammen lassen.
 
-Auf dem Tisch im Vollbild, z. B. über XStarter in der AppSuite:
-  chrome.exe --kiosk "file:///C:/Spiele/monopoly/monopoly.html"
-(Pfad anpassen. Beenden: Knopf "Zurück zur Übersicht" auf dem Startbildschirm.)
+Auf dem Tisch startet Monopoly über die Startoberfläche der Suite
+(start.html im Hauptordner, Ball "Spiele"). Zurück geht es über den
+Menüknopf in der Ecke (zur Mitte ziehen → "Schließen") oder den Knopf
+"Zurück zur Übersicht" auf dem Startbildschirm. Der Spielstand bleibt
+dabei gespeichert.
+
+Versionsnummer des Moduls: modul.js (bei jeder Änderung erhöhen,
+siehe CLAUDE.md, „Versionsnummern“).
 
 Ordner
 ------
 monopoly.html   Startdatei
+modul.js        Name, Versionsnummer, Symbol (für die Startoberfläche)
 css/style.css   Aussehen (Größe des Bretts: --brett, Schrift: --u)
 js/daten.js     ALLE Namen, Preise, Mieten, Karten  ← hier anpassen
 js/logik.js     Spielregeln (ohne Anzeige)

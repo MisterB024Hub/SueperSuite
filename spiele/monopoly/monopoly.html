@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
   <title>Monopoly</title>
   <link rel="stylesheet" href="css/style.css">
+  <!-- Menüknopf der Suite (zurück zur Startoberfläche, Ton, Hilfe) -->
+  <link rel="stylesheet" href="../../gemeinsam/css/menueknopf.css">
 </head>
 <body>
   <!-- Das Spielbrett (Felder werden von anzeige.js erzeugt) -->
@@ -12,6 +14,12 @@
 
   <!-- Startbildschirm, Menü, Spielende -->
   <div id="ueberlagerung" class="ueberlagerung"></div>
+
+  <!-- Gemeinsame Bausteine der Suite und die Angaben zu diesem Modul (Version) -->
+  <script src="../../gemeinsam/js/einstellungen.js"></script>
+  <script src="../../gemeinsam/js/basis.js"></script>
+  <script src="../../gemeinsam/js/menueknopf.js"></script>
+  <script src="modul.js"></script>
 
   <!-- Reihenfolge ist wichtig: erst Daten, dann Regeln, dann Anzeige -->
   <script src="js/daten.js"></script>

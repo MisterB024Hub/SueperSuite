@@ -216,6 +216,13 @@
      RoomEnvironment.js hängt THREE.RoomEnvironment daran (Reihenfolge wichtig!). -->
 <script src="bibliothek/three.min.js"></script>
 <script src="bibliothek/RoomEnvironment.js"></script>
+<!-- Gemeinsame Bausteine der Suite (Menüknopf, Ton, Navigation) und die
+     Angaben zu diesem Modul (Name, Version): modul.js -->
+<link rel="stylesheet" href="../../gemeinsam/css/menueknopf.css">
+<script src="../../gemeinsam/js/einstellungen.js"></script>
+<script src="../../gemeinsam/js/basis.js"></script>
+<script src="../../gemeinsam/js/menueknopf.js"></script>
+<script src="modul.js"></script>
 </head>
 <body>
 <div id="loading">Lade 3D-Schach …</div>
@@ -1843,6 +1850,12 @@ $('loading').remove();   // Lade-Hinweis weg – alles hat geklappt
 openSetup(false);        // mit den Einstellungen beginnen
 requestAnimationFrame(loop);
 })(); // Ende der Funktion, die den ganzen Spielcode umschließt
+</script>
+<script>
+/* Menüknopf der Suite in den Ecken (gemeinsam/js/menueknopf.js): zur Mitte
+   ziehen → Ton, Lautstärke, Hilfe, Schließen. Vor dem Schließen
+   fragt er einmal nach ("Sicher?"), weil die Partie nicht gespeichert wird. */
+SUITE.Menueknopf.einrichten({ modul: 'schach', schliessen: true, nachfrage: true });
 </script>
 </body>
 </html>
