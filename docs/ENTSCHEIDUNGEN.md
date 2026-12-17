@@ -12,6 +12,12 @@
 | 8 | **Brett wird nie gedreht**, nur Würfel drehen sich | Wunsch des Nutzers: wie am echten Tisch; jeder hat seine Sachen vor sich. |
 | 9 | **Versteigerung im Spielerbereich** statt in Dialogen | Bei 4 Spielern hätten 4 Dialoge das Brett verdeckt. |
 | 10 | **Logs nie ins Repo** | Enthalten E-Mail-Adresse und Geräte-ID. |
+| 11 | **HTML im Browser, kein Electron** (17.12.) | Abschotten („niemand kommt an Windows“) leistet Windows, nicht die App – auch eine Electron-App wäre nur ein Vollbildprogramm. Electron brächte Node, Build-Schritt und Installation, aber keine zusätzliche Sicherheit. |
+| 12 | **Kiosk: Variante A** – Edge mit Windows „Zugewiesener Zugriff“; **Variante B** (eigenes Konto, Chrome statt Desktop) als Rückfall (17.12.) | A ist der offizielle Kiosk-Modus von Windows, ohne Registry-Bastelei, leicht mit der IT abzustimmen. Offen: Startet A eine `file://`-Seite, und bleiben Spielstände erhalten (Edge-Kiosk läuft vermutlich InPrivate)? → Vorab-Test in `docs/KIOSK.md`. |
+| 13 | **Eingabefelder erlaubt, mit eigener Bildschirmtastatur** (17.12.) | Die Windows-Tastatur erscheint nur an der unteren Kante und lässt sich nicht drehen; Spieler sitzen rundum. Eigene HTML-Tastatur erscheint vor dem Spieler, zu seiner Kante gedreht. Windows-Tastatur wird abgeschaltet (kein Fluchtweg). |
+| 14 | **Dauerhaftes Speichern: Entscheidung nach dem Vorab-Test** (17.12.) | Ein Browser darf keine Dateien schreiben (JSON/.js nur lesbar, z. B. für Einstellungen). Löscht Edge-Kiosk die Spielstände, dann entweder Variante B (Chrome-Profil behält `localStorage`) oder ein kleiner lokaler Server (z. B. PowerShell), der echte JSON-Dateien schreibt. |
+| 15 | **Startoberfläche interaktiv und verspielt** nach dem Vorbild der AppSuite-Startansichten, aber **eigenes Design** (17.12.) | Wunsch des Nutzers. Bedienprinzip übernehmen (z. B. schwebende, verschiebbare Kacheln), Aussehen selbst gestalten – keine Kopie von eyefactive. Vorlage: Fotos/Videos vom Nutzer. |
+| 16 | **Zwei Entwickler, je eigener Claude-Branch, Mergen nur durch Menschen** (17.12.) | Siehe Abschnitt „Zusammenarbeit und Git“ in `CLAUDE.md`. |
 
 ## Bewusste Vereinfachungen in Monopoly (gegenüber dem Original)
 1. Bankrott gegenüber der Bank: Grundstücke gehen **unversteigert** an die Bank zurück.
