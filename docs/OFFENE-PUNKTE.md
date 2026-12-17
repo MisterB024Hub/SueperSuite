@@ -96,6 +96,21 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
   - Kein Knopf „Zurück zur Übersicht“ (kommt mit der Startoberfläche).
   - Kein Browsertest im Ordner `tests/` (bisher nur ein einmaliger Test durch Claude).
 
+## Tischkicker
+- [ ] **Auf dem Tisch testen**: Wie viele Finger gleichzeitig? Läuft es flüssig in 4K
+      (sonst `kicker.html?scale=0.5` = halbe interne Auflösung)? Griffe gut erreichbar?
+- Abweichungen von den Projektregeln / Auffälligkeiten (nur notiert – nicht ohne Freigabe ändern):
+  - Menüknöpfe nutzen `click`/`onclick` (das Spielfeld selbst nutzt Pointer Events).
+  - Alles in einer Datei; Physik und Zeichnen nicht getrennt, keine Node-Tests.
+  - Chrome meldet in der Konsole „Ignored attempt to cancel a touchmove event with
+    cancelable=false“ (kommt von `preventDefault()` im `touchmove`-Empfänger) – harmlos.
+  - Tastenkürzel `d` (Debug-Anzeige), `p`/`Esc` (Pause), `f` (Vollbild) – auf dem Tisch ohne
+    Tastatur egal; beim Admin-Konzept bedenken.
+  - Knopf „Vollbild“ / `requestFullscreen` ist im Kiosk überflüssig, schadet aber nicht.
+  - Kein Knopf „Zurück zur Übersicht“ (kommt mit der Startoberfläche).
+  - In `docs/STARTOBERFLAECHE.md` steht „später Kicker“ – kann jetzt in V1 (Datei gehört
+    gerade dem anderen Branch, deshalb hier nicht geändert).
+
 ## Versionsnummern nachrüsten (Regel: `CLAUDE.md`, „Versionsnummern“)
 - [ ] Monopoly, Schach und Touch-Test haben noch keine Modul-Versionsnummer → bei der
       nächsten Änderung am jeweiligen Modul einführen (Code-Änderung, nur nach Freigabe).
@@ -103,8 +118,8 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
 ## Weitere Anwendungen
 - [ ] **Uhr/Timer** (App, öffnet als Fenster, maximierbar) – Teil von V1 der Startoberfläche.
 - [ ] **Bildschirmtastatur** als gemeinsamer Baustein (zum Spieler gedreht).
-- [ ] **Tischkicker** (Canvas, Multitouch, ohne Backend): erst eine Stange per Finger,
-      dann Ball/Banden, dann Kollision und Tore. **[in Arbeit: Niko]** (Niko bringt fertige Version mit)
+- [x] **Tischkicker** von Niko aufgenommen (17.12.): `spiele/kicker/kicker.html`, Version 1.0.0.
+      Canvas, Multitouch (jeder Finger steuert eine Stange), ohne Bibliotheken, läuft offline.
 - [ ] **Whiteboard** (Canvas, mehrere Finger gleichzeitig zeichnen).
 - [ ] **Info-Anwendung** (Termine, Speiseplan, Ansprechpartner, Lageplan).
 - [ ] Idle-Bildschirm / Rückkehr zur Startseite, wenn niemand den Tisch benutzt.
