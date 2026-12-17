@@ -131,3 +131,6 @@ Architektur und Qualität:
 - Geprüft mit Playwright über `file://` bei blockiertem Netzwerk, 4K: keine Netzwerkanfragen,
   keine Fehler, Touch-Züge e2–e4 / e7–e5 funktionieren; fehlt der Ordner `bibliothek/`,
   erscheint sofort ein Hinweis. Offene Punkte → `docs/OFFENE-PUNKTE.md`, Abschnitt Schach.
+- Danach Code lesbarer gemacht (Wunsch von Niko): nur Kommentare und Zeilenumbrüche, Namen
+  unverändert. Geprüft, dass sich nichts am Verhalten ändert: JavaScript-Syntaxbaum (acorn),
+  CSS-Regeln und HTML-Struktur vorher/nachher identisch; Browsertest erneut bestanden.

@@ -1,77 +1,213 @@
 <!DOCTYPE html>
 <html lang="de">
+<!-- =====================================================================
+     schach.html – Tisch-Schach 3D (von Niko)
+     ---------------------------------------------------------------------
+     Ein Schachspiel für den Multitouch-Tisch. Zwei Spieler sitzen sich an
+     den Längsseiten gegenüber: Weiß unten, Schwarz oben. Die Figuren sind
+     echte 3D-Modelle (Bibliothek three.js) und werden mit dem Finger
+     gezogen – sie hängen dabei pendelnd am Finger.
+
+     Aufbau dieser Datei (von oben nach unten):
+       1. <style>   – das Aussehen (CSS)
+       2. <script>  – three.js aus dem Ordner bibliothek/ laden
+       3. HTML      – die Fenster: Einstellungen, Pause, Umwandlung, Spielende
+       4. <script>  – das eigentliche Spiel (JavaScript), in Abschnitten:
+            A  Schachregeln          (welche Züge sind erlaubt?)
+            B  3D-Szene              (Kamera, Licht, Tisch, Brett)
+            C  Figuren-Modelle       (wie sehen die Figuren aus?)
+            D  Ansicht 2D / 3D
+            E  Spielzustand          (wo steht was, wer ist dran?)
+            F  Animationen
+            G  Klang
+            H  Feld-Markierungen     (farbige Felder)
+            I  Eingabe               (Figur mit dem Finger ziehen)
+            J  Züge ausführen        (inkl. Spielende-Prüfung, Zug zurück)
+            K  Schachuhr
+            L  Oberfläche            (Spieler-Bereiche, Knöpfe, Fenster)
+            M  Bildschirmgröße und Hauptschleife
+     ===================================================================== -->
 <head>
 <meta charset="utf-8">
+<!-- Seite nicht zoomen lassen (Finger-Gesten sollen das Spiel steuern, nicht die Ansicht) -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Tisch-Schach 3D</title>
 <meta name="claude:search" content="Ein 3D-Schachspiel für einen großen Touch-Tisch, an dem zwei Spieler an gegenüberliegenden Längsseiten sitzen. Figuren werden mit dem Finger gegriffen, hängen pendelnd daran, mögliche Zielfelder leuchten hellgrün und der letzte Zug bleibt markiert. Mit einstellbarer Schachuhr, Zeitgutschrift, Remis, Aufgeben und Zug zurück. Holzbrett auf grünem Filz.">
 <style>
-  html{font-size:1vmin}
-  html,body{margin:0;height:100%;overflow:hidden;background:#14100c;touch-action:none;
-    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-    font-family:system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#f3ead8}
-  canvas{display:block;touch-action:none}
-  button{font:inherit;font-size:2.3rem;padding:1.2rem 1.8rem;border-radius:1.4rem;border:none;
-    background:#3b2d20;color:#f3ead8;cursor:pointer;touch-action:manipulation;
-    box-shadow:inset 0 -.3rem 0 rgba(0,0,0,.25)}
-  button:active{transform:scale(.96)}
-  button:disabled{opacity:.35}
-  button.primary{background:#86d763;color:#12240a;font-weight:700}
-  button.danger{background:#c0483a;color:#fff}
-  .hidden{display:none!important}
+  /* =====================================================================
+     AUSSEHEN (CSS)
+     =====================================================================
+     Trick für die Größen: 1rem = 1vmin = 1 % der KÜRZEREN Bildschirmseite.
+     Alle Größen unten sind in rem angegeben. Dadurch sieht das Spiel auf
+     jedem Bildschirm gleich aus – auf dem 4K-Tisch genauso wie am Laptop. */
+  html {
+    font-size: 1vmin;
+  }
 
-  /* Spieler-Panels */
-  .panel{position:fixed;width:36rem;box-sizing:border-box;padding:1.8rem 2.2rem 2rem;border-radius:2.4rem;
-    background:rgba(22,15,10,.82);border:.35rem solid rgba(255,255,255,.07);
-    box-shadow:0 1rem 4rem rgba(0,0,0,.55);transition:border-color .2s,box-shadow .2s}
-  #panel-w{right:2.5rem;bottom:2.5rem}
-  #panel-b{left:2.5rem;top:2.5rem;transform:rotate(180deg)}
-  .panel.active{border-color:#9be37a;box-shadow:0 0 0 .5rem rgba(155,227,122,.25),0 1rem 4rem rgba(0,0,0,.55)}
-  .who{display:flex;align-items:center;gap:1.2rem;font-size:2.8rem;font-weight:650}
-  .who .mat{margin-left:auto;font-size:2.4rem;color:#cdbb98;font-weight:600}
-  .dot{width:2.6rem;height:2.6rem;border-radius:50%;border:.3rem solid #8d7c64}
-  .dot.w{background:#f1e4c8}.dot.b{background:#1c1410}
-  .time{font-variant-numeric:tabular-nums;font-size:11.5rem;font-weight:750;line-height:1;margin:.8rem 0 .4rem;letter-spacing:-.25rem}
-  .panel:not(.active) .time{opacity:.55}
-  .panel.low .time{color:#ff6b5a;opacity:1}
-  .panel.low.active .time{animation:blink 1s steps(2,start) infinite}
-  @keyframes blink{50%{opacity:.45}}
-  .status{font-size:2.6rem;min-height:3.4rem;color:#9be37a;font-weight:600}
-  .status.check{color:#ff6b5a}
-  .offer{margin-top:1rem;padding:1.2rem;border-radius:1.4rem;background:#4a3b1c;font-size:2.4rem}
-  .offer .row{display:flex;gap:1rem;margin-top:1rem}
-  .btns{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.4rem}
-  .btns button{font-size:2.2rem;padding:1.1rem .8rem}
+  /* Ganze Seite: kein Rand, kein Scrollen, dunkler Hintergrund.
+     touch-action: none  → der Browser wertet keine Gesten aus (kein Zoomen/Scrollen).
+     user-select: none   → kein Markieren von Text durch langes Drücken. */
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #14100c;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #f3ead8;
+  }
 
-  /* Overlays */
-  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,5,3,.55)}
-  .card{position:relative;background:rgba(26,19,12,.96);border:.3rem solid rgba(255,255,255,.08);border-radius:3rem;
-    padding:4rem 5rem;box-shadow:0 2rem 8rem rgba(0,0,0,.6);text-align:center;transition:transform .35s}
-  .card.flip{transform:rotate(180deg)}
-  .card h1{margin:0 0 2.5rem;font-size:6rem;letter-spacing:.1rem}
-  .card h2{margin:0 0 1rem;font-size:5rem}
-  .card p{font-size:2.6rem;color:#cdbb98;margin:.6rem 0 2.4rem}
-  .label{font-size:2.6rem;color:#cdbb98;margin:2.4rem 0 1.2rem;text-transform:uppercase;letter-spacing:.3rem}
-  .chips{display:flex;gap:1.2rem;justify-content:center;flex-wrap:wrap}
-  .chips button{min-width:9rem;font-size:3rem;padding:1.6rem 2rem}
-  .chips button.on{background:#86d763;color:#12240a;font-weight:700}
-  .stepper{display:flex;align-items:center;justify-content:center;gap:2rem;margin-top:1.6rem}
-  .stepper button{font-size:4rem;width:9rem;height:9rem;padding:0;border-radius:50%}
-  .stepper span{font-size:5rem;font-weight:700;min-width:24rem;font-variant-numeric:tabular-nums}
-  .big{font-size:3.6rem;padding:2.2rem 6rem;margin-top:3.4rem;border-radius:2rem}
-  .hint{font-size:2.2rem!important;max-width:70rem;margin:3rem auto 0!important;line-height:1.4}
-  .rot{position:absolute;top:2rem;right:2rem;font-size:3.4rem;width:7rem;height:7rem;padding:0;border-radius:50%}
-  .row-btns{display:flex;gap:2rem;justify-content:center;margin-top:2rem}
-  .row-btns button{font-size:3rem;padding:1.8rem 3.4rem}
+  /* Die Zeichenfläche, auf der three.js das 3D-Bild malt */
+  canvas {
+    display: block;
+    touch-action: none;
+  }
 
-  #over{flex-direction:column;justify-content:space-between;padding:6rem 0;box-sizing:border-box}
-  #over .card{padding:3rem 5rem}
-  #promo{background:rgba(8,5,3,.35)}
-  .promo-row{display:flex;gap:2rem;justify-content:center}
-  .promo-row button{width:16rem;height:18rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem}
-  .promo-row .g{font-size:10rem;line-height:1}
-  .promo-row .n{font-size:2.4rem}
-  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:4rem;color:#cdbb98;background:#14100c}
+  /* ---------- Knöpfe ---------- */
+  button {
+    font: inherit;
+    font-size: 2.3rem;
+    padding: 1.2rem 1.8rem;
+    border-radius: 1.4rem;
+    border: none;
+    background: #3b2d20;
+    color: #f3ead8;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: inset 0 -.3rem 0 rgba(0,0,0,.25);   /* dunkle Kante unten → wirkt wie gedrückt-bar */
+  }
+  button:active   { transform: scale(.96); }         /* beim Drücken leicht kleiner */
+  button:disabled { opacity: .35; }                  /* gesperrte Knöpfe blass */
+  button.primary  { background: #86d763; color: #12240a; font-weight: 700; }   /* grüner Hauptknopf */
+  button.danger   { background: #c0483a; color: #fff; }                        /* rot: "Wirklich aufgeben?" */
+
+  /* Hilfsklasse: Element ausblenden (wird per JavaScript an- und abgeschaltet) */
+  .hidden { display: none !important; }
+
+  /* ---------- Spieler-Bereiche (Uhr + Knöpfe an jeder Tischseite) ---------- */
+  .panel {
+    position: fixed;
+    width: 36rem;
+    box-sizing: border-box;
+    padding: 1.8rem 2.2rem 2rem;
+    border-radius: 2.4rem;
+    background: rgba(22,15,10,.82);
+    border: .35rem solid rgba(255,255,255,.07);
+    box-shadow: 0 1rem 4rem rgba(0,0,0,.55);
+    transition: border-color .2s, box-shadow .2s;
+  }
+  /* Weiß: rechts unten. Schwarz: links oben und um 180° gedreht,
+     damit der Spieler gegenüber alles richtig herum lesen kann. */
+  #panel-w { right: 2.5rem; bottom: 2.5rem; }
+  #panel-b { left: 2.5rem; top: 2.5rem; transform: rotate(180deg); }
+  /* Wer am Zug ist, bekommt einen grünen Leuchtrand */
+  .panel.active {
+    border-color: #9be37a;
+    box-shadow: 0 0 0 .5rem rgba(155,227,122,.25), 0 1rem 4rem rgba(0,0,0,.55);
+  }
+
+  /* Kopfzeile: Farbpunkt, Name, Materialvorsprung (z. B. "+3") */
+  .who      { display: flex; align-items: center; gap: 1.2rem; font-size: 2.8rem; font-weight: 650; }
+  .who .mat { margin-left: auto; font-size: 2.4rem; color: #cdbb98; font-weight: 600; }
+  .dot      { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: .3rem solid #8d7c64; }
+  .dot.w    { background: #f1e4c8; }
+  .dot.b    { background: #1c1410; }
+
+  /* Große Uhrzeit. tabular-nums = alle Ziffern gleich breit, damit nichts springt. */
+  .time {
+    font-variant-numeric: tabular-nums;
+    font-size: 11.5rem;
+    font-weight: 750;
+    line-height: 1;
+    margin: .8rem 0 .4rem;
+    letter-spacing: -.25rem;
+  }
+  .panel:not(.active) .time { opacity: .55; }                 /* Uhr des Wartenden blasser */
+  .panel.low .time          { color: #ff6b5a; opacity: 1; }   /* unter 20 s: rot ... */
+  .panel.low.active .time   { animation: blink 1s steps(2,start) infinite; }   /* ... und blinkend */
+  @keyframes blink { 50% { opacity: .45; } }
+
+  /* Statuszeile ("Du bist am Zug" / "Schach!") */
+  .status       { font-size: 2.6rem; min-height: 3.4rem; color: #9be37a; font-weight: 600; }
+  .status.check { color: #ff6b5a; }
+
+  /* Kasten "Remis angeboten – Annehmen / Ablehnen" */
+  .offer      { margin-top: 1rem; padding: 1.2rem; border-radius: 1.4rem; background: #4a3b1c; font-size: 2.4rem; }
+  .offer .row { display: flex; gap: 1rem; margin-top: 1rem; }
+
+  /* Knopf-Raster: zwei Spalten */
+  .btns        { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.4rem; }
+  .btns button { font-size: 2.2rem; padding: 1.1rem .8rem; }
+
+  /* ---------- Fenster über dem Brett (Einstellungen, Pause, Ende ...) ---------- */
+  /* .overlay = halbdurchsichtiger Hintergrund über den ganzen Bildschirm,
+     .card    = der eigentliche Kasten in der Mitte */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(8,5,3,.55);
+  }
+  .card {
+    position: relative;
+    background: rgba(26,19,12,.96);
+    border: .3rem solid rgba(255,255,255,.08);
+    border-radius: 3rem;
+    padding: 4rem 5rem;
+    box-shadow: 0 2rem 8rem rgba(0,0,0,.6);
+    text-align: center;
+    transition: transform .35s;
+  }
+  .card.flip { transform: rotate(180deg); }   /* Kasten zum Spieler gegenüber drehen */
+  .card h1   { margin: 0 0 2.5rem; font-size: 6rem; letter-spacing: .1rem; }
+  .card h2   { margin: 0 0 1rem; font-size: 5rem; }
+  .card p    { font-size: 2.6rem; color: #cdbb98; margin: .6rem 0 2.4rem; }
+
+  /* Einstellungen: Überschriften, Auswahl-"Chips" (1', 3', 5' ...), Plus/Minus */
+  .label           { font-size: 2.6rem; color: #cdbb98; margin: 2.4rem 0 1.2rem; text-transform: uppercase; letter-spacing: .3rem; }
+  .chips           { display: flex; gap: 1.2rem; justify-content: center; flex-wrap: wrap; }
+  .chips button    { min-width: 9rem; font-size: 3rem; padding: 1.6rem 2rem; }
+  .chips button.on { background: #86d763; color: #12240a; font-weight: 700; }   /* ausgewählter Chip */
+  .stepper         { display: flex; align-items: center; justify-content: center; gap: 2rem; margin-top: 1.6rem; }
+  .stepper button  { font-size: 4rem; width: 9rem; height: 9rem; padding: 0; border-radius: 50%; }
+  .stepper span    { font-size: 5rem; font-weight: 700; min-width: 24rem; font-variant-numeric: tabular-nums; }
+  .big             { font-size: 3.6rem; padding: 2.2rem 6rem; margin-top: 3.4rem; border-radius: 2rem; }
+  .hint            { font-size: 2.2rem !important; max-width: 70rem; margin: 3rem auto 0 !important; line-height: 1.4; }
+
+  /* Runder Dreh-Knopf ⟲ oben rechts im Kasten */
+  .rot { position: absolute; top: 2rem; right: 2rem; font-size: 3.4rem; width: 7rem; height: 7rem; padding: 0; border-radius: 50%; }
+
+  /* Knopfreihe nebeneinander (z. B. "Weiter" / "Neues Spiel") */
+  .row-btns        { display: flex; gap: 2rem; justify-content: center; margin-top: 2rem; }
+  .row-btns button { font-size: 3rem; padding: 1.8rem 3.4rem; }
+
+  /* Spielende: zwei Kästen – einer oben (gedreht, für Schwarz), einer unten (für Weiß) */
+  #over       { flex-direction: column; justify-content: space-between; padding: 6rem 0; box-sizing: border-box; }
+  #over .card { padding: 3rem 5rem; }
+
+  /* Bauernumwandlung: vier große Knöpfe (Dame, Turm, Läufer, Springer) */
+  #promo            { background: rgba(8,5,3,.35); }
+  .promo-row        { display: flex; gap: 2rem; justify-content: center; }
+  .promo-row button { width: 16rem; height: 18rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; }
+  .promo-row .g     { font-size: 10rem; line-height: 1; }   /* Figurensymbol */
+  .promo-row .n     { font-size: 2.4rem; }                  /* Name darunter */
+
+  /* Lade-Hinweis, bis das 3D-Bild steht */
+  #loading {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4rem;
+    color: #cdbb98;
+    background: #14100c;
+  }
 </style>
 <!-- 3D-Bibliothek three.js (Version 0.160.0) – liegt LOKAL im Ordner bibliothek/,
      damit das Spiel ohne Internet läuft. Klassische Skripte (kein type="module"),
@@ -102,7 +238,17 @@
   })();
 </script>
 
-<!-- Einstellungen vor dem Spiel -->
+<!-- =====================================================================
+     FENSTER (HTML)
+     Alle Fenster sind am Anfang mit class="hidden" unsichtbar. Das
+     JavaScript blendet sie mit show(...) / hide(...) ein und aus.
+     Die Spieler-Bereiche (Uhr + Knöpfe) stehen NICHT hier, sondern werden
+     im JavaScript erzeugt (Abschnitt L, Funktion panelHTML).
+     ===================================================================== -->
+
+<!-- Einstellungen vor dem Spiel: Bedenkzeit und Zeitgutschrift wählen.
+     Die Auswahl-Knöpfe (1', 3', 5' ...) füllt das JavaScript in die leeren
+     <div class="chips">. data-rot="…" am Drehknopf sagt, welcher Kasten sich dreht. -->
 <div id="setup" class="overlay hidden">
   <div class="card" id="setup-card">
     <button class="rot" data-rot="setup-card" title="Drehen">⟲</button>
@@ -117,7 +263,7 @@
   </div>
 </div>
 
-<!-- Pause -->
+<!-- Pause: Uhr steht, bis jemand "Weiter" drückt -->
 <div id="pause" class="overlay hidden">
   <div class="card" id="pause-card">
     <button class="rot" data-rot="pause-card" title="Drehen">⟲</button>
@@ -127,7 +273,8 @@
   </div>
 </div>
 
-<!-- Umwandlung -->
+<!-- Umwandlung: Ein Bauer hat die letzte Reihe erreicht – in welche Figur?
+     Die vier Knöpfe erzeugt das JavaScript (Abschnitt L, "Umwandlung"). -->
 <div id="promo" class="overlay hidden">
   <div class="card" id="promo-card">
     <h2>Umwandeln in …</h2>
@@ -135,7 +282,8 @@
   </div>
 </div>
 
-<!-- Spielende -->
+<!-- Spielende: zwei gleiche Kästen, oben gedreht (für Schwarz), unten normal (für Weiß).
+     Der Inhalt (Ergebnis, Knöpfe) wird in endGame() hineingeschrieben. -->
 <div id="over" class="overlay hidden">
   <div class="card flip" id="over-top"></div>
   <div class="card" id="over-bottom"></div>
@@ -155,244 +303,508 @@
 const THREE = window.THREE;
 const RoomEnvironment = THREE.RoomEnvironment;
 
-/* =========================================================
-   SCHACHREGELN
-   ========================================================= */
-const sq = (f, r) => r * 8 + f, fileOf = s => s & 7, rankOf = s => s >> 3;
-const opp = c => c === 'w' ? 'b' : 'w';
-let uid = 1;
-const mk = (type, color) => ({ type, color, id: uid++ });
+/* ---------------------------------------------------------------------
+   KLEINES WÖRTERBUCH – diese kurzen Namen kommen überall vor:
+     s, sq     Feldnummer 0 … 63. a1 = 0, b1 = 1 … h1 = 7, a2 = 8 … h8 = 63
+     f         Linie (englisch "file"), 0 = a … 7 = h
+     r         Reihe (englisch "rank"), 0 = Reihe 1 … 7 = Reihe 8
+     b, board  das Brett: eine Liste mit 64 Einträgen (Figur oder null)
+     p         eine Figur: { type, color, id }
+     type      Figurenart: k König, q Dame, r Turm, b Läufer, n Springer, p Bauer
+     color, c  Farbe: 'w' Weiß, 'b' Schwarz
+     st        eine Stellung (Brett + wer am Zug ist + Rochaderechte …)
+     m         ein Zug: { from, to, … } (von Feld, nach Feld, Extras)
+     G         der Spielzustand (Abschnitt E)
+     C         die Schachuhr (Abschnitt E)
+     g         eine 3D-Figur (three.js-"Group") ODER ein Zeichenstift (Canvas)
+   --------------------------------------------------------------------- */
 
+/* =========================================================
+   A  SCHACHREGELN
+   ---------------------------------------------------------
+   Reine Spiellogik ohne Grafik: Brett aufbauen, erlaubte Züge
+   berechnen, Züge ausführen, Remis-Regeln prüfen.
+   ========================================================= */
+
+// Umrechnung Feldnummer ⇄ Linie/Reihe.
+// sq(f, r): Linie + Reihe → Feldnummer (8 Felder pro Reihe).
+// fileOf(s): s & 7  = Rest bei Teilung durch 8 → Linie.
+// rankOf(s): s >> 3 = ganzzahlig durch 8 geteilt → Reihe.
+const sq = (f, r) => r * 8 + f, fileOf = s => s & 7, rankOf = s => s >> 3;
+
+// Gegnerfarbe: aus 'w' wird 'b' und umgekehrt
+const opp = c => c === 'w' ? 'b' : 'w';
+
+// Jede Figur bekommt eine eindeutige Nummer (id). So erkennt die Grafik
+// eine Figur wieder, auch wenn sie das Feld wechselt.
+let uid = 1;
+const mk = (type, color) => ({ type, color, id: uid++ });   // neue Figur erzeugen
+
+// Grundstellung aufbauen. Rückgabe ist eine "Stellung" (st) mit:
+//   board  – 64 Felder
+//   turn   – wer am Zug ist
+//   castle – welche Rochaden noch erlaubt sind (K = kurz, Q = lang)
+//   ep     – Feld, auf dem "en passant" geschlagen werden darf (-1 = keins)
+//   half   – Halbzüge seit dem letzten Schlagen/Bauernzug (für die 50-Züge-Regel)
+//   full   – Zugnummer
 function initialState() {
   const b = new Array(64).fill(null);
-  const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+  const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];   // Grundreihe von a bis h
   for (let f = 0; f < 8; f++) {
-    b[sq(f, 0)] = mk(back[f], 'w'); b[sq(f, 1)] = mk('p', 'w');
-    b[sq(f, 6)] = mk('p', 'b');     b[sq(f, 7)] = mk(back[f], 'b');
+    b[sq(f, 0)] = mk(back[f], 'w');   // Reihe 1: weiße Figuren
+    b[sq(f, 1)] = mk('p', 'w');       // Reihe 2: weiße Bauern
+    b[sq(f, 6)] = mk('p', 'b');       // Reihe 7: schwarze Bauern
+    b[sq(f, 7)] = mk(back[f], 'b');   // Reihe 8: schwarze Figuren
   }
   return { board: b, turn: 'w', castle: { wK: true, wQ: true, bK: true, bQ: true }, ep: -1, half: 0, full: 1 };
 }
-const KN = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
-const KG = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-const DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]], ORTH = [[1,0],[-1,0],[0,1],[0,-1]];
+
+// Zugrichtungen als [Linien-Schritt, Reihen-Schritt]:
+const KN = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];   // Springer (8 "L"-Sprünge)
+const KG = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];     // König (8 Nachbarfelder)
+const DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]], ORTH = [[1,0],[-1,0],[0,1],[0,-1]];   // schräg / gerade
+
+// Liegt (Linie, Reihe) noch auf dem Brett?
 const on = (f, r) => f >= 0 && f < 8 && r >= 0 && r < 8;
 
+// Wird Feld s von Farbe "by" angegriffen?
+// Idee: Man schaut VOM Feld s aus in alle Richtungen, ob dort eine
+// gegnerische Figur steht, die genau so ziehen kann.
 function attacked(b, s, by) {
   const f = fileOf(s), r = rankOf(s);
+
+  // Bauern: schlagen schräg nach vorn. Ein weißer Bauer, der s angreift,
+  // steht also eine Reihe TIEFER (r - 1), ein schwarzer eine Reihe höher.
   const pr = r + (by === 'w' ? -1 : 1);
-  for (const df of [-1, 1]) if (on(f + df, pr)) { const p = b[sq(f + df, pr)]; if (p && p.color === by && p.type === 'p') return true; }
-  for (const [df, dr] of KN) if (on(f + df, r + dr)) { const p = b[sq(f + df, r + dr)]; if (p && p.color === by && p.type === 'n') return true; }
-  for (const [df, dr] of KG) if (on(f + df, r + dr)) { const p = b[sq(f + df, r + dr)]; if (p && p.color === by && p.type === 'k') return true; }
+  for (const df of [-1, 1]) if (on(f + df, pr)) {
+    const p = b[sq(f + df, pr)];
+    if (p && p.color === by && p.type === 'p') return true;
+  }
+
+  // Springer auf einem der 8 Sprungfelder?
+  for (const [df, dr] of KN) if (on(f + df, r + dr)) {
+    const p = b[sq(f + df, r + dr)];
+    if (p && p.color === by && p.type === 'n') return true;
+  }
+
+  // König auf einem Nachbarfeld?
+  for (const [df, dr] of KG) if (on(f + df, r + dr)) {
+    const p = b[sq(f + df, r + dr)];
+    if (p && p.color === by && p.type === 'k') return true;
+  }
+
+  // Langschrittige Figuren: in jede Richtung laufen, bis die erste Figur kommt.
+  // Ist es eine passende gegnerische Figur (types), greift sie an.
   const ray = (dirs, types) => {
     for (const [df, dr] of dirs) {
       let x = f + df, y = r + dr;
-      while (on(x, y)) { const p = b[sq(x, y)]; if (p) { if (p.color === by && types.includes(p.type)) return true; break; } x += df; y += dr; }
+      while (on(x, y)) {
+        const p = b[sq(x, y)];
+        if (p) {
+          if (p.color === by && types.includes(p.type)) return true;
+          break;   // andere Figur blockiert diese Richtung
+        }
+        x += df;
+        y += dr;
+      }
     }
     return false;
   };
+  // schräg: Läufer oder Dame ('bq'), gerade: Turm oder Dame ('rq')
   return ray(DIAG, 'bq') || ray(ORTH, 'rq');
 }
-function kingSq(b, c) { for (let i = 0; i < 64; i++) if (b[i] && b[i].type === 'k' && b[i].color === c) return i; return -1; }
-function inCheck(st) { return attacked(st.board, kingSq(st.board, st.turn), opp(st.turn)); }
 
+// Auf welchem Feld steht der König der Farbe c?
+function kingSq(b, c) {
+  for (let i = 0; i < 64; i++) if (b[i] && b[i].type === 'k' && b[i].color === c) return i;
+  return -1;
+}
+
+// Steht der Spieler, der am Zug ist, im Schach?
+function inCheck(st) {
+  return attacked(st.board, kingSq(st.board, st.turn), opp(st.turn));
+}
+
+// Alle Züge der Figur auf Feld s, OHNE zu prüfen, ob der eigene König
+// danach im Schach stünde ("pseudo-legal"). Das prüft legalFrom() weiter unten.
+// Jeder Zug ist ein Objekt { from, to } plus Extras:
+//   promo: true   → Bauer erreicht die letzte Reihe (Umwandlung)
+//   double: true  → Bauer zieht zwei Felder (ermöglicht en passant)
+//   ep: true      → Schlagen en passant
+//   castle: 'K'/'Q' → kurze/lange Rochade
 function pseudo(st, s) {
-  const b = st.board, p = b[s]; if (!p) return [];
+  const b = st.board, p = b[s];
+  if (!p) return [];
   const f = fileOf(s), r = rankOf(s), c = p.color, o = opp(c), out = [];
-  const add = (to, extra) => out.push({ from: s, to, ...extra });
+  const add = (to, extra) => out.push({ from: s, to, ...extra });   // Zug in die Liste
+
   if (p.type === 'p') {
+    // ---- Bauer ----
+    // d: Laufrichtung (+1 nach oben für Weiß, -1 nach unten für Schwarz)
+    // start: Startreihe, last: Umwandlungsreihe, r1: Reihe ein Feld weiter
     const d = c === 'w' ? 1 : -1, start = c === 'w' ? 1 : 6, last = c === 'w' ? 7 : 0, r1 = r + d;
+    // geradeaus, nur wenn frei; von der Startreihe aus auch zwei Felder
     if (on(f, r1) && !b[sq(f, r1)]) {
       add(sq(f, r1), { promo: r1 === last });
       if (r === start && !b[sq(f, r + 2 * d)]) add(sq(f, r + 2 * d), { double: true });
     }
+    // schräg schlagen – normal oder en passant
     for (const df of [-1, 1]) {
       if (!on(f + df, r1)) continue;
       const t = sq(f + df, r1);
       if (b[t] && b[t].color === o) add(t, { promo: r1 === last });
       else if (t === st.ep && !b[t]) add(t, { ep: true });
     }
+
   } else if (p.type === 'n' || p.type === 'k') {
+    // ---- Springer und König: feste Sprünge ----
     for (const [df, dr] of (p.type === 'n' ? KN : KG)) {
       if (!on(f + df, r + dr)) continue;
       const t = sq(f + df, r + dr);
-      if (!b[t] || b[t].color === o) add(t, {});
+      if (!b[t] || b[t].color === o) add(t, {});   // leeres Feld oder Gegner
     }
+    // ---- Rochade ----
+    // Bedingungen: König auf e1/e8 und nicht im Schach, Rochaderecht noch da,
+    // Turm steht an seinem Platz, Felder dazwischen frei, und die Felder,
+    // über die der König zieht, werden nicht angegriffen.
     if (p.type === 'k') {
-      const h = c === 'w' ? 0 : 7;
+      const h = c === 'w' ? 0 : 7;   // Grundreihe
       if (s === sq(4, h) && !attacked(b, s, o)) {
-        const rk = b[sq(7, h)], rq = b[sq(0, h)];
+        const rk = b[sq(7, h)], rq = b[sq(0, h)];   // Turm h-Linie / a-Linie
         if (st.castle[c + 'K'] && rk && rk.type === 'r' && rk.color === c && !b[sq(5, h)] && !b[sq(6, h)]
             && !attacked(b, sq(5, h), o) && !attacked(b, sq(6, h), o)) add(sq(6, h), { castle: 'K' });
         if (st.castle[c + 'Q'] && rq && rq.type === 'r' && rq.color === c && !b[sq(3, h)] && !b[sq(2, h)] && !b[sq(1, h)]
             && !attacked(b, sq(3, h), o) && !attacked(b, sq(2, h), o)) add(sq(2, h), { castle: 'Q' });
       }
     }
+
   } else {
+    // ---- Läufer, Turm, Dame: in jede Richtung laufen, bis etwas im Weg ist ----
     const dirs = p.type === 'b' ? DIAG : p.type === 'r' ? ORTH : DIAG.concat(ORTH);
     for (const [df, dr] of dirs) {
       let x = f + df, y = r + dr;
-      while (on(x, y)) { const t = sq(x, y); if (b[t]) { if (b[t].color === o) add(t, {}); break; } add(t, {}); x += df; y += dr; }
+      while (on(x, y)) {
+        const t = sq(x, y);
+        if (b[t]) {
+          if (b[t].color === o) add(t, {});   // Gegner: schlagen, dann Schluss
+          break;                              // eigene Figur: Schluss
+        }
+        add(t, {});                           // leeres Feld
+        x += df;
+        y += dr;
+      }
     }
   }
   return out;
 }
 
+// Zug m ausführen und die NEUE Stellung zurückgeben.
+// Die alte Stellung st bleibt unverändert (wichtig für "Zug zurück"
+// und für das Ausprobieren von Zügen in legalFrom()).
+// promoType: in welche Figur ein Bauer umgewandelt wird (Standard Dame 'q').
 function apply(st, m, promoType = 'q') {
-  const b = st.board.slice(), p = b[m.from], c = p.color;
+  const b = st.board.slice(), p = b[m.from], c = p.color;   // slice() = Kopie des Bretts
   let captured = b[m.to];
-  b[m.to] = p; b[m.from] = null;
-  if (m.ep) { const cs = sq(fileOf(m.to), rankOf(m.from)); captured = b[cs]; b[cs] = null; }
+
+  // Figur versetzen
+  b[m.to] = p;
+  b[m.from] = null;
+
+  // en passant: der geschlagene Bauer steht NEBEN dem Zielfeld
+  if (m.ep) {
+    const cs = sq(fileOf(m.to), rankOf(m.from));
+    captured = b[cs];
+    b[cs] = null;
+  }
+
+  // Rochade: Turm mitziehen
   if (m.castle) {
     const h = rankOf(m.from);
-    if (m.castle === 'K') { b[sq(5, h)] = b[sq(7, h)]; b[sq(7, h)] = null; }
-    else { b[sq(3, h)] = b[sq(0, h)]; b[sq(0, h)] = null; }
+    if (m.castle === 'K') { b[sq(5, h)] = b[sq(7, h)]; b[sq(7, h)] = null; }   // h1 → f1
+    else { b[sq(3, h)] = b[sq(0, h)]; b[sq(0, h)] = null; }                    // a1 → d1
   }
+
+  // Umwandlung: neue Figur mit neuer id
   if (m.promo) b[m.to] = { type: promoType, color: c, id: uid++ };
+
+  // Rochaderechte anpassen: König gezogen → beide weg.
+  // Etwas zieht von/auf eine Turm-Ecke (a1=0, h1=7, a8=56, h8=63) → diese Seite weg.
   const castle = { ...st.castle };
   if (p.type === 'k') { castle[c + 'K'] = false; castle[c + 'Q'] = false; }
   for (const s of [m.from, m.to]) {
-    if (s === 0) castle.wQ = false; if (s === 7) castle.wK = false;
-    if (s === 56) castle.bQ = false; if (s === 63) castle.bK = false;
+    if (s === 0) castle.wQ = false;
+    if (s === 7) castle.wK = false;
+    if (s === 56) castle.bQ = false;
+    if (s === 63) castle.bK = false;
   }
+
   return {
-    board: b, turn: opp(c), castle, ep: m.double ? (m.from + m.to) / 2 : -1,
-    half: (p.type === 'p' || captured) ? 0 : st.half + 1, full: st.full + (c === 'b' ? 1 : 0), captured
+    board: b,
+    turn: opp(c),
+    castle,
+    ep: m.double ? (m.from + m.to) / 2 : -1,   // nach Doppelschritt: übersprungenes Feld
+    half: (p.type === 'p' || captured) ? 0 : st.half + 1,
+    full: st.full + (c === 'b' ? 1 : 0),        // nach jedem schwarzen Zug +1
+    captured
   };
 }
+
+// Erlaubte Züge der Figur auf Feld s: jeden pseudo-Zug ausprobieren und
+// nur behalten, wenn der eigene König danach NICHT im Schach steht.
 function legalFrom(st, s) {
-  const p = st.board[s]; if (!p || p.color !== st.turn) return [];
-  return pseudo(st, s).filter(m => { const n = apply(st, m); return !attacked(n.board, kingSq(n.board, p.color), opp(p.color)); });
+  const p = st.board[s];
+  if (!p || p.color !== st.turn) return [];
+  return pseudo(st, s).filter(m => {
+    const n = apply(st, m);
+    return !attacked(n.board, kingSq(n.board, p.color), opp(p.color));
+  });
 }
-function allLegal(st) { let out = []; for (let s = 0; s < 64; s++) if (st.board[s] && st.board[s].color === st.turn) out = out.concat(legalFrom(st, s)); return out; }
+
+// Alle erlaubten Züge des Spielers am Zug (für Matt/Patt-Prüfung)
+function allLegal(st) {
+  let out = [];
+  for (let s = 0; s < 64; s++) if (st.board[s] && st.board[s].color === st.turn) out = out.concat(legalFrom(st, s));
+  return out;
+}
+
+// Eindeutiger Text für eine Stellung, z. B. "RNBQKBNRPPPP....wKQkq-".
+// Damit wird die dreifache Stellungswiederholung erkannt.
+// Großbuchstaben = Weiß, Kleinbuchstaben = Schwarz, "." = leer.
+// en passant zählt nur mit, wenn es auch wirklich möglich ist (Schachregel).
 function posKey(st) {
   let k = '';
   for (const p of st.board) k += p ? (p.color === 'w' ? p.type.toUpperCase() : p.type) : '.';
   const epUseful = st.ep >= 0 && allLegal(st).some(m => m.ep);
   return k + st.turn + (st.castle.wK ? 'K' : '') + (st.castle.wQ ? 'Q' : '') + (st.castle.bK ? 'k' : '') + (st.castle.bQ ? 'q' : '') + (epUseful ? st.ep : '-');
 }
+
+// Reicht das Material nicht mehr für ein Matt?
+// onlyColor leer → beide Seiten zusammen prüfen (Remis-Regel).
+// onlyColor 'w'/'b' → nur diese Farbe (wichtig, wenn die Zeit abläuft:
+// kann der Gegner überhaupt noch mattsetzen?).
 function insufficient(b, onlyColor) {
+  // alle Figuren außer Königen sammeln: [Figur, Feld]
   const rest = [];
-  for (let s = 0; s < 64; s++) { const p = b[s]; if (p && p.type !== 'k' && (!onlyColor || p.color === onlyColor)) rest.push([p, s]); }
-  if (rest.length === 0) return true;
-  if (rest.length === 1 && 'bn'.includes(rest[0][0].type)) return true;
+  for (let s = 0; s < 64; s++) {
+    const p = b[s];
+    if (p && p.type !== 'k' && (!onlyColor || p.color === onlyColor)) rest.push([p, s]);
+  }
+  if (rest.length === 0) return true;                                   // nur Könige
+  if (rest.length === 1 && 'bn'.includes(rest[0][0].type)) return true; // ein Läufer oder Springer
+  // nur Läufer, alle auf derselben Feldfarbe → kein Matt möglich
   if (!onlyColor && rest.every(([p]) => p.type === 'b')) {
-    const col = s => (fileOf(s) + rankOf(s)) & 1;
+    const col = s => (fileOf(s) + rankOf(s)) & 1;   // 0 = dunkles, 1 = helles Feld
     return rest.every(([, s]) => col(s) === col(rest[0][1]));
   }
   return false;
 }
+
+// Figurenwerte für die Anzeige des Materialvorsprungs ("+3")
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
 /* =========================================================
-   3D-SZENE
+   B  3D-SZENE
+   ---------------------------------------------------------
+   Alles, was three.js zum Zeichnen braucht: Renderer (malt das
+   Bild), Szene (enthält alle Objekte), Kamera, Licht, Tisch, Brett.
+   Koordinaten: x = nach rechts, y = nach oben, z = zum Betrachter.
+   Eine Einheit = ein Schachfeld. Brettmitte = (0, 0, 0).
    ========================================================= */
+
+// Renderer: malt die Szene in ein <canvas>-Element
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));   // höchstens doppelte Auflösung (spart Leistung)
+renderer.shadowMap.enabled = true;                       // Schatten an
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;        // weiche Schattenkanten
+renderer.toneMapping = THREE.ACESFilmicToneMapping;      // "Film-Look" für natürliche Helligkeit
 renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-document.body.prepend(renderer.domElement);
+document.body.prepend(renderer.domElement);              // <canvas> als erstes Element in <body>
 
+// Szene mit dunklem Hintergrund. Die "RoomEnvironment" ist ein unsichtbarer
+// Raum, der sich auf den Figuren spiegelt – das macht sie plastischer.
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x17110c);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
+// Kamera: schaut von oben senkrecht auf den Tisch (Position setzt resize()).
+// 26 = Blickwinkel in Grad (klein → wenig Verzerrung).
+// camera.up = (0, 0, -1): "oben" im Bild ist die Seite von Schwarz.
 const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 300);
 camera.up.set(0, 0, -1);
 
+// Licht: weiches Raumlicht (Himmel warm, Boden dunkel) + eine "Sonne" mit Schatten
 scene.add(new THREE.HemisphereLight(0xfff1dc, 0x2a1c10, 0.55));
 const sun = new THREE.DirectionalLight(0xfff6ea, 1.7);
 sun.position.set(2.5, 22, 3.5);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(2048, 2048);   // Schatten-Auflösung
+// Bereich, in dem Schatten berechnet werden (muss Brett + Ablagen abdecken)
 Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 9, bottom: -9, near: 5, far: 40 });
-sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+sun.shadow.bias = -0.0004;   // gegen Streifen-Fehler ("Schattenakne")
+sun.shadow.normalBias = 0.02;
 scene.add(sun);
 
-// Tisch (Filz)
+// Tisch (grüner Filz): große flache Platte unter dem Brett
 const table = new THREE.Mesh(new THREE.PlaneGeometry(80, 80),
   new THREE.MeshStandardMaterial({ color: 0x1f3a2d, roughness: 0.95 }));
-table.rotation.x = -Math.PI / 2; table.position.y = -0.3; table.receiveShadow = true;
+table.rotation.x = -Math.PI / 2;   // Ebene von "stehend" auf "liegend" kippen
+table.position.y = -0.3;
+table.receiveShadow = true;
 scene.add(table);
 
-// Brett
+// ---------- Brett ----------
+// BOARD = Kantenlänge inkl. Rahmen (8 Felder + 2 × Rahmen), FRAME = Rahmenbreite
 const BOARD = 9.1, FRAME = 0.55;
+
+// Malt das Brettbild (Holzrahmen, Felder mit Maserung, Beschriftung a–h / 1–8)
+// auf ein unsichtbares <canvas> und macht daraus eine Textur für three.js.
 function boardTexture() {
-  const N = 2048, c = document.createElement('canvas'); c.width = c.height = N;
+  const N = 2048, c = document.createElement('canvas');   // 2048 × 2048 Pixel
+  c.width = c.height = N;
+  // g = Zeichenstift, u = Pixel pro Feld, fr = Rahmenbreite in Pixeln
   const g = c.getContext('2d'), u = N / BOARD, fr = FRAME * u;
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const grd = g.createLinearGradient(0, 0, N, N); grd.addColorStop(0, '#4a2e1a'); grd.addColorStop(1, '#2f1c0f');
-  g.fillStyle = grd; g.fillRect(0, 0, N, N);
-  for (let i = 0; i < 260; i++) { g.strokeStyle = `rgba(0,0,0,${0.05 + rnd() * 0.08})`; g.lineWidth = 1 + rnd() * 2; const y = rnd() * N; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(N * .3, y + rnd() * 20 - 10, N * .7, y + rnd() * 20 - 10, N, y + rnd() * 10 - 5); g.stroke(); }
+
+  // Eigener Zufallsgenerator mit festem Startwert: liefert jedes Mal dieselben
+  // "Zufallszahlen" → das Brett sieht bei jedem Start gleich aus.
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  // Rahmen: dunkles Holz mit Farbverlauf ...
+  const grd = g.createLinearGradient(0, 0, N, N);
+  grd.addColorStop(0, '#4a2e1a');
+  grd.addColorStop(1, '#2f1c0f');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, N, N);
+  // ... und 260 leicht geschwungene dunkle Linien als Maserung
+  for (let i = 0; i < 260; i++) {
+    g.strokeStyle = `rgba(0,0,0,${0.05 + rnd() * 0.08})`;
+    g.lineWidth = 1 + rnd() * 2;
+    const y = rnd() * N;
+    g.beginPath();
+    g.moveTo(0, y);
+    g.bezierCurveTo(N * .3, y + rnd() * 20 - 10, N * .7, y + rnd() * 20 - 10, N, y + rnd() * 10 - 5);
+    g.stroke();
+  }
+
+  // Die 64 Felder. Reihe 1 liegt unten im Bild, deshalb (7 - r).
   for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
-    const x = fr + f * u, y = fr + (7 - r) * u, light = (f + r) & 1;
-    g.fillStyle = light ? '#ecd5aa' : '#a5703f'; g.fillRect(x, y, u + 1, u + 1);
+    const x = fr + f * u, y = fr + (7 - r) * u, light = (f + r) & 1;   // light: helles Feld?
+    g.fillStyle = light ? '#ecd5aa' : '#a5703f';
+    g.fillRect(x, y, u + 1, u + 1);
+    // Maserung: Felder abwechselnd senkrecht und waagerecht gemasert (wie Intarsien)
     const vertical = (f + r) % 2 === 0;
     for (let i = 0; i < 28; i++) {
       g.strokeStyle = light ? `rgba(150,100,50,${0.05 + rnd() * 0.08})` : `rgba(60,30,10,${0.08 + rnd() * 0.12})`;
-      g.lineWidth = 0.6 + rnd() * 2.2; g.beginPath();
-      const o = rnd() * u, w = rnd() * 6 - 3;
+      g.lineWidth = 0.6 + rnd() * 2.2;
+      g.beginPath();
+      const o = rnd() * u, w = rnd() * 6 - 3;   // o: Lage der Linie im Feld, w: Krümmung
       if (vertical) { g.moveTo(x + o, y); g.quadraticCurveTo(x + o + w, y + u / 2, x + o, y + u); }
       else { g.moveTo(x, y + o); g.quadraticCurveTo(x + u / 2, y + o + w, x + u, y + o); }
       g.stroke();
     }
   }
-  g.strokeStyle = '#c9a25a'; g.lineWidth = 5; g.strokeRect(fr - 6, fr - 6, 8 * u + 12, 8 * u + 12);
-  g.fillStyle = '#d9b874'; g.font = `600 ${fr * 0.5}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+
+  // Goldene Linie um die Spielfläche
+  g.strokeStyle = '#c9a25a';
+  g.lineWidth = 5;
+  g.strokeRect(fr - 6, fr - 6, 8 * u + 12, 8 * u + 12);
+
+  // Beschriftung im Rahmen – für Schwarz um 180° gedreht (Math.PI)
+  g.fillStyle = '#d9b874';
+  g.font = `600 ${fr * 0.5}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  // txt(): Text t an (x, y) mit Drehung rot schreiben
   const txt = (t, x, y, rot) => { g.save(); g.translate(x, y); g.rotate(rot); g.fillText(t, 0, 0); g.restore(); };
   for (let i = 0; i < 8; i++) {
-    const cx = fr + (i + 0.5) * u, cy = fr + (7 - i + 0.5) * u;
+    const cx = fr + (i + 0.5) * u, cy = fr + (7 - i + 0.5) * u;   // Mitte der Linie bzw. Reihe
     txt('abcdefgh'[i], cx, N - fr / 2, 0);            // unten (Weiß)
     txt('abcdefgh'[i], cx, fr / 2, Math.PI);          // oben (Schwarz)
     txt(String(i + 1), fr / 2, cy, 0);                // links (Weiß)
     txt(String(i + 1), N - fr / 2, cy, Math.PI);      // rechts (Schwarz)
   }
+
+  // Canvas → three.js-Textur. anisotropy = schärfer bei schrägem Blick.
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
+
+// Brett als 3D-Körper: ein flacher Holzblock (Seitenkanten) ...
 const boardBox = new THREE.Mesh(new THREE.BoxGeometry(BOARD, 0.3, BOARD),
   new THREE.MeshStandardMaterial({ color: 0x2c1a0e, roughness: 0.6 }));
-boardBox.position.y = -0.151; boardBox.castShadow = true; boardBox.receiveShadow = true;
+boardBox.position.y = -0.151;   // Oberkante knapp unter 0
+boardBox.castShadow = true;
+boardBox.receiveShadow = true;
 scene.add(boardBox);
+// ... und obendrauf eine Fläche mit dem gemalten Brettbild
 const boardTop = new THREE.Mesh(new THREE.PlaneGeometry(BOARD, BOARD),
   new THREE.MeshStandardMaterial({ map: boardTexture(), roughness: 0.5, metalness: 0 }));
-boardTop.rotation.x = -Math.PI / 2; boardTop.receiveShadow = true;
+boardTop.rotation.x = -Math.PI / 2;
+boardTop.receiveShadow = true;
 scene.add(boardTop);
 
+// 3D-Mittelpunkt von Feld s (in Höhe y). a1 liegt links unten bei (-3.5, y, 3.5).
 const sqPos = (s, y = 0) => new THREE.Vector3(fileOf(s) - 3.5, y, 3.5 - rankOf(s));
 
-// Feld-Markierungen
+// ---------- Feld-Markierungen ----------
+// Für jedes der 64 Felder eine farbige, halbdurchsichtige Platte knapp über
+// dem Brett. Normal unsichtbar; Abschnitt H schaltet sie an und färbt sie.
 const hl = [];
 const hlGeo = new THREE.PlaneGeometry(0.98, 0.98);
 for (let s = 0; s < 64; s++) {
   const m = new THREE.Mesh(hlGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
-  m.rotation.x = -Math.PI / 2; m.position.copy(sqPos(s, 0.004)); m.visible = false; m.renderOrder = 1;
-  scene.add(m); hl.push(m);
+  m.rotation.x = -Math.PI / 2;
+  m.position.copy(sqPos(s, 0.004));
+  m.visible = false;
+  m.renderOrder = 1;   // nach dem Brett zeichnen
+  scene.add(m);
+  hl.push(m);
 }
 
-/* ---------- Figuren-Modelle ---------- */
-// Holzmaserung als Textur (Weiß: Buchsbaum, Schwarz: dunkles Ebenholz)
+/* =========================================================
+   C  FIGUREN-MODELLE
+   ---------------------------------------------------------
+   Baut die 3D-Figuren aus einfachen Grundformen zusammen und
+   legt für jede Figur zusätzlich eine flache 2D-Marke an.
+   ========================================================= */
+
+// Holzmaserung als Textur (Weiß: Buchsbaum, Schwarz: dunkles Ebenholz).
+// baseCol = Grundfarbe, dark/light = Farben der Maserlinien,
+// seed = Startwert für den Zufall (so sieht jede Farbe anders aus).
 function woodTex(baseCol, dark, light, seed) {
-  const N = 512, c = document.createElement('canvas'); c.width = c.height = N;
+  const N = 512, c = document.createElement('canvas');
+  c.width = c.height = N;
   const g = c.getContext('2d');
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  g.fillStyle = baseCol; g.fillRect(0, 0, N, N);
+  g.fillStyle = baseCol;
+  g.fillRect(0, 0, N, N);
+  // 70 senkrechte Wellenlinien (Sinuskurven) in zufälliger Farbe, Dicke, Deckkraft
   for (let i = 0; i < 70; i++) {
-    const x = rnd() * N, amp = 4 + rnd() * 14, ph = rnd() * 6;
-    g.strokeStyle = rnd() < 0.7 ? dark : light; g.lineWidth = 0.8 + rnd() * 3.5;
-    g.globalAlpha = 0.25 + rnd() * 0.5; g.beginPath();
-    for (let y = 0; y <= N; y += 8) { const xx = x + Math.sin(y / 60 + ph) * amp; y ? g.lineTo(xx, y) : g.moveTo(xx, y); }
+    const x = rnd() * N, amp = 4 + rnd() * 14, ph = rnd() * 6;   // Lage, Wellenhöhe, Versatz
+    g.strokeStyle = rnd() < 0.7 ? dark : light;
+    g.lineWidth = 0.8 + rnd() * 3.5;
+    g.globalAlpha = 0.25 + rnd() * 0.5;
+    g.beginPath();
+    // in 8-Pixel-Schritten nach unten; erster Punkt moveTo, danach lineTo
+    for (let y = 0; y <= N; y += 8) {
+      const xx = x + Math.sin(y / 60 + ph) * amp;
+      y ? g.lineTo(xx, y) : g.moveTo(xx, y);
+    }
     g.stroke();
   }
   g.globalAlpha = 1;
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;   // Textur darf sich wiederholen ...
+  t.repeat.set(2, 1);                         // ... 2× rundherum
   return t;
 }
+
+// Materialien ("Oberflächen") der Figuren
 const MAT = {
   // matt, damit Form und Schattierung gut lesbar sind
   w: new THREE.MeshStandardMaterial({ map: woodTex('#f3e6c9', '#c9a46c', '#fff6e3', 11), roughness: 0.6, metalness: 0, envMapIntensity: 0.35 }),
@@ -403,91 +815,155 @@ const OUTLINE = {
   w: new THREE.MeshBasicMaterial({ color: 0x2a1a10, side: THREE.BackSide }),
   b: new THREE.MeshBasicMaterial({ color: 0xd8c49c, side: THREE.BackSide }),
 };
-const BRASS = new THREE.MeshStandardMaterial({ color: 0xc9a046, metalness: 0.7, roughness: 0.45, envMapIntensity: 0.6 });
-const FELT = new THREE.MeshStandardMaterial({ color: 0x1f5a3a, roughness: 1 });
+const BRASS = new THREE.MeshStandardMaterial({ color: 0xc9a046, metalness: 0.7, roughness: 0.45, envMapIntensity: 0.6 });   // Messingring
+const FELT = new THREE.MeshStandardMaterial({ color: 0x1f5a3a, roughness: 1 });   // grüner Filz unter dem Fuß
 // Höhe und Radius des Messingrings je Figur
 const RING = { p: [0.56, 0.18], r: [0.71, 0.245], b: [0.74, 0.2], q: [0.95, 0.21], k: [1.03, 0.22], n: [0.29, 0.25] };
-const ACCENT = new THREE.MeshStandardMaterial({ color: 0x7a1f1a, roughness: 0.6 });
+const ACCENT = new THREE.MeshStandardMaterial({ color: 0x7a1f1a, roughness: 0.6 });   // rote Verzierungen
+// Höhe jeder Figur (wird beim Greifen gebraucht: dort "hängt" sie am Finger)
 const H = { p: 0.88, r: 0.96, n: 1.16, b: 1.32, q: 1.49, k: 1.66 };
 
+// Werkzeuge für "gedrechselte" Figuren. Eine Drechsel-Form (Lathe) entsteht,
+// indem man einen Umriss [Abstand von der Mitte, Höhe] um die Achse dreht –
+// wie an einer Drehbank.
+// base(r): Umriss des Standfußes mit Radius r
 const base = r => [[0, 0], [r, 0], [r, 0.045], [r - 0.015, 0.08], [r - 0.06, 0.1], [r - 0.06, 0.13], [r - 0.09, 0.165]];
-const arc = (cy, rx, ry, a0, a1, n) => { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([Math.max(0, rx * Math.cos(a)), cy + ry * Math.sin(a)]); } return o; };
+// arc(): Umrisspunkte eines Ellipsenbogens (für Köpfe/Kugeln).
+// cy = Höhe der Mitte, rx/ry = Radien, a0..a1 = Winkelbereich, n = Anzahl Punkte
+const arc = (cy, rx, ry, a0, a1, n) => {
+  const o = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + (a1 - a0) * i / n;
+    o.push([Math.max(0, rx * Math.cos(a)), cy + ry * Math.sin(a)]);
+  }
+  return o;
+};
+// lathe(): aus der Punktliste eine Drechsel-Form machen (48 Schritte rundherum)
 const lathe = pts => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 48);
 
+// Baut die Einzelteile einer Figurenart. Rückgabe: Liste von
+// [Form, rote Verzierung?, Position, Drehung] – die letzten drei sind optional.
 function buildParts(type) {
   const parts = []; // [geometry, useAccent?, position, rotation]
-  const L = pts => parts.push([lathe(pts)]);
+  const L = pts => parts.push([lathe(pts)]);   // Abkürzung: gedrechseltes Teil hinzufügen
   switch (type) {
-    case 'p':
+    case 'p':   // Bauer: Fuß, schlanker Körper, Kragen, Kugelkopf
       L([...base(0.32), [0.15, 0.24], [0.11, 0.44], [0.1, 0.52], [0.18, 0.54], [0.18, 0.58], [0.1, 0.6], ...arc(0.73, 0.15, 0.15, -1.1, Math.PI / 2, 20)]);
       break;
-    case 'r': {
+    case 'r': {   // Turm: gedrechselter Körper + 6 Zinnen im Kreis
       L([...base(0.34), [0.24, 0.22], [0.21, 0.3], [0.2, 0.62], [0.24, 0.7], [0.27, 0.72], [0.27, 0.86], [0.19, 0.86], [0.19, 0.8], [0, 0.8]]);
       const mg = new THREE.BoxGeometry(0.13, 0.15, 0.1);
-      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; parts.push([mg, false, [Math.cos(a) * 0.23, 0.93, Math.sin(a) * 0.23], [0, -a + Math.PI / 2, 0]]); }
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;   // alle 60°
+        parts.push([mg, false, [Math.cos(a) * 0.23, 0.93, Math.sin(a) * 0.23], [0, -a + Math.PI / 2, 0]]);
+      }
       break;
     }
-    case 'b':
+    case 'b':   // Läufer: Körper mit Mitra-Kopf + rotes Kreuz obendrauf
       L([...base(0.32), [0.17, 0.24], [0.12, 0.5], [0.1, 0.7], [0.2, 0.72], [0.2, 0.76], [0.11, 0.78], [0.1, 0.83], ...arc(1.0, 0.165, 0.21, -1.0, 1.35, 18), ...arc(1.27, 0.055, 0.055, -1.2, Math.PI / 2, 8)]);
       parts.push([new THREE.BoxGeometry(0.36, 0.05, 0.07), true, [0, 1.07, 0], [0, 0, 0.55]]);
       parts.push([new THREE.BoxGeometry(0.07, 0.05, 0.36), true, [0, 1.07, 0], [0.55, 0, 0]]);
       break;
-    case 'q': {
+    case 'q': {   // Dame: Körper mit Krone, 9 Kugeln im Kreis, rote Kugel oben
       L([...base(0.36), [0.19, 0.24], [0.13, 0.6], [0.11, 0.9], [0.21, 0.93], [0.21, 0.97], [0.12, 0.99], [0.13, 1.05], [0.25, 1.26], [0.2, 1.28], ...arc(1.26, 0.17, 0.12, 0.2, Math.PI / 2, 10), ...arc(1.43, 0.06, 0.06, -1.2, Math.PI / 2, 8)]);
       const sg = new THREE.SphereGeometry(0.06, 14, 10);
-      for (let i = 0; i < 9; i++) { const a = i * 2 * Math.PI / 9; parts.push([sg, false, [Math.cos(a) * 0.25, 1.31, Math.sin(a) * 0.25]]); }
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2 * Math.PI / 9;
+        parts.push([sg, false, [Math.cos(a) * 0.25, 1.31, Math.sin(a) * 0.25]]);
+      }
       parts.push([new THREE.SphereGeometry(0.075, 16, 12), true, [0, 1.45, 0]]);
       break;
     }
-    case 'k':
+    case 'k':   // König: Körper + Kreuz aus drei Quadern
       L([...base(0.37), [0.2, 0.24], [0.14, 0.62], [0.12, 0.98], [0.22, 1.01], [0.22, 1.05], [0.13, 1.07], [0.14, 1.12], [0.23, 1.31], [0.2, 1.33], ...arc(1.31, 0.19, 0.1, 0.15, Math.PI / 2, 10)]);
       parts.push([new THREE.BoxGeometry(0.1, 0.32, 0.1), false, [0, 1.54, 0]]);
       parts.push([new THREE.BoxGeometry(0.34, 0.1, 0.1), false, [0, 1.58, 0]]);
       parts.push([new THREE.BoxGeometry(0.1, 0.1, 0.34), false, [0, 1.58, 0]]);
       break;
-    case 'n': {
+    case 'n': {   // Springer: Fuß + Pferdekopf als ausgestanzte, dicke Form + zwei Augen
       L([...base(0.34), [0.25, 0.2], [0.25, 0.3], [0, 0.3]]);
+      // Umriss des Pferdekopfs (seitlich gesehen), Punkt für Punkt
       const s = new THREE.Shape();
       const pts = [[-0.25, 0.27], [0.23, 0.27], [0.2, 0.42], [0.1, 0.57], [0.3, 0.66], [0.39, 0.74], [0.37, 0.86], [0.17, 0.98], [0.08, 1.12], [0.0, 1.05], [-0.07, 1.1], [-0.17, 0.98], [-0.28, 0.72], [-0.3, 0.45]];
-      s.moveTo(...pts[0]); for (const p of pts.slice(1)) s.lineTo(...p); s.closePath();
+      s.moveTo(...pts[0]);
+      for (const p of pts.slice(1)) s.lineTo(...p);
+      s.closePath();
+      // Umriss 0.2 dick "herausdrücken" (extrudieren), Kanten abrunden (bevel)
       const eg = new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.035, bevelSegments: 3, curveSegments: 4 });
-      eg.translate(0, 0, -0.1); eg.rotateY(Math.PI / 2); eg.computeVertexNormals();
+      eg.translate(0, 0, -0.1);   // mittig ausrichten
+      eg.rotateY(Math.PI / 2);    // Kopf in Blickrichtung drehen
+      eg.computeVertexNormals();
       parts.push([eg]);
       const eye = new THREE.SphereGeometry(0.03, 10, 8);
-      parts.push([eye, true, [0.15, 0.88, -0.2]]); parts.push([eye, true, [-0.15, 0.88, -0.2]]);
+      parts.push([eye, true, [0.15, 0.88, -0.2]]);
+      parts.push([eye, true, [-0.15, 0.88, -0.2]]);
       break;
     }
   }
   return parts;
 }
+
+// Zwischenspeicher: jede Form wird nur einmal gebaut und dann wiederverwendet
 const PARTS = {}, RING_GEO = {};
-const FELT_GEO = new THREE.CylinderGeometry(0.3, 0.3, 0.006, 32);
-const FLAT_GEO = new THREE.PlaneGeometry(0.96, 0.96);
+const FELT_GEO = new THREE.CylinderGeometry(0.3, 0.3, 0.006, 32);   // Filzscheibe
+const FLAT_GEO = new THREE.PlaneGeometry(0.96, 0.96);               // Fläche für die 2D-Marke
+
+// 2D-Ansicht: Figuren als Schachsymbole (♚ ♛ ♜ ♝ ♞ ♟).
+// VS ("Variation Selector 15") sorgt dafür, dass das Zeichen als Schrift-
+// zeichen und nicht als buntes Emoji dargestellt wird.
 const VS = '\uFE0E';
 const GLYPH = { k: '\u265A', q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' };
+
+// Material für die 2D-Marke einer Figur: Symbol auf ein Canvas malen
+// (mit Umriss in Gegenfarbe und Schatten). Ergebnis wird zwischengespeichert.
 const flatMats = {};
 function flatMat(type, color) {
-  const key = type + color; if (flatMats[key]) return flatMats[key];
-  const N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+  const key = type + color;
+  if (flatMats[key]) return flatMats[key];
+  const N = 256, c = document.createElement('canvas');
+  c.width = c.height = N;
   const g = c.getContext('2d');
-  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
   g.font = `${N * 0.8}px "Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans","Arial Unicode MS",serif`;
   const y = N * 0.54;
-  g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = N * 0.05; g.shadowOffsetY = N * 0.02;
-  g.lineJoin = 'round'; g.lineWidth = N * 0.06;
-  g.strokeStyle = color === 'w' ? '#20140c' : '#f1e4c8'; g.strokeText(GLYPH[type] + VS, N / 2, y);
+  // 1. Umriss mit Schatten
+  g.shadowColor = 'rgba(0,0,0,.45)';
+  g.shadowBlur = N * 0.05;
+  g.shadowOffsetY = N * 0.02;
+  g.lineJoin = 'round';
+  g.lineWidth = N * 0.06;
+  g.strokeStyle = color === 'w' ? '#20140c' : '#f1e4c8';
+  g.strokeText(GLYPH[type] + VS, N / 2, y);
+  // 2. Füllung ohne Schatten
   g.shadowColor = 'transparent';
-  g.fillStyle = color === 'w' ? '#fbf4e4' : '#1b120c'; g.fillText(GLYPH[type] + VS, N / 2, y);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  g.fillStyle = color === 'w' ? '#fbf4e4' : '#1b120c';
+  g.fillText(GLYPH[type] + VS, N / 2, y);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  // speichern und zurückgeben in einem Schritt
   return flatMats[key] = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false });
 }
-// Ansicht 2D / 3D
+
+/* =========================================================
+   D  ANSICHT 2D / 3D
+   ---------------------------------------------------------
+   Jede Figur enthält beide Varianten: ein Kind-Objekt namens
+   '3d' (das Modell) und eins namens '2d' (das flache Symbol).
+   Umschalten = jeweils nur eins davon sichtbar machen.
+   Die Wahl wird im Browser gespeichert (localStorage).
+   ========================================================= */
 let view2D = false;
+// try/catch: falls der Browser localStorage sperrt, einfach weitermachen
 try { view2D = localStorage.getItem('tischschach-view') === '2d'; } catch (e) {}
+
+// Bei einer Figur (g) das passende Kind sichtbar machen
 function applyView(g) {
   for (const ch of g.children) ch.visible = ch.name === (view2D ? '2d' : '3d');
 }
+
+// Ansicht umschalten, speichern, auf alle Figuren anwenden, Knopftext ändern
 function setView(v) {
   view2D = v;
   try { localStorage.setItem('tischschach-view', v ? '2d' : '3d'); } catch (e) {}
@@ -495,6 +971,12 @@ function setView(v) {
   for (const g of trayGroups.values()) applyView(g);
   document.querySelectorAll('[data-a="view"]').forEach(b => b.textContent = v ? '◆ 3D-Ansicht' : '▦ 2D-Ansicht');
 }
+
+// Vorlage ("template") je Figurenart und Farbe: wird einmal zusammengebaut
+// und dann für jede Figur nur noch kopiert (clone) – das spart Rechenzeit.
+// Aufbau:  outer (Gruppe)
+//            ├─ inner '3d': Teile + Konturen + Messingring + Filz
+//            └─ flat  '2d': flaches Symbol
 const templates = {};
 function template(type, color) {
   const key = type + color;
@@ -505,26 +987,46 @@ function template(type, color) {
   inner.rotation.y = color === 'b' ? Math.PI : 0; // Springer schauen zum Gegner
   for (const [geo, acc, pos, rot] of PARTS[type]) {
     const m = new THREE.Mesh(geo, acc ? ACCENT : MAT[color]);
-    if (pos) m.position.set(...pos); if (rot) m.rotation.set(...rot);
-    m.castShadow = true; m.receiveShadow = true; inner.add(m);
+    if (pos) m.position.set(...pos);
+    if (rot) m.rotation.set(...rot);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    inner.add(m);
     if (!acc) { // Kontur
+      // Kopie des Teils, etwas größer, nur Rückseite sichtbar → wirkt wie ein Rand
       const o = new THREE.Mesh(geo, OUTLINE[color]);
-      o.position.copy(m.position); o.rotation.copy(m.rotation);
-      o.scale.set(1.045, 1.015, 1.045); o.userData.outline = true; inner.add(o);
+      o.position.copy(m.position);
+      o.rotation.copy(m.rotation);
+      o.scale.set(1.045, 1.015, 1.045);
+      o.userData.outline = true;   // Merker: beim Antippen ignorieren
+      inner.add(o);
     }
   }
+  // Messingring (ry = Höhe, rr = Radius). "||=" legt die Form nur beim ersten Mal an.
   const [ry, rr] = RING[type];
   const ring = new THREE.Mesh(RING_GEO[type] ||= new THREE.TorusGeometry(rr, 0.022, 10, 48), BRASS);
-  ring.rotation.x = Math.PI / 2; ring.position.y = ry; ring.castShadow = true; inner.add(ring);
-  const felt = new THREE.Mesh(FELT_GEO, FELT); felt.position.y = 0.004; inner.add(felt);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = ry;
+  ring.castShadow = true;
+  inner.add(ring);
+  // Filz unter dem Fuß
+  const felt = new THREE.Mesh(FELT_GEO, FELT);
+  felt.position.y = 0.004;
+  inner.add(felt);
   outer.add(inner);
-  // flache 2D-Marke
+  // flache 2D-Marke (für Schwarz um 180° gedreht, damit sie zum Spieler zeigt)
   const flat = new THREE.Mesh(FLAT_GEO, flatMat(type, color));
-  flat.name = '2d'; flat.rotation.x = -Math.PI / 2; flat.rotation.z = color === 'b' ? Math.PI : 0;
-  flat.position.y = 0.012; flat.renderOrder = 2;
+  flat.name = '2d';
+  flat.rotation.x = -Math.PI / 2;
+  flat.rotation.z = color === 'b' ? Math.PI : 0;
+  flat.position.y = 0.012;
+  flat.renderOrder = 2;
   outer.add(flat);
   return templates[key] = outer;
 }
+
+// Eine konkrete Figur p als 3D-Objekt erzeugen (Kopie der Vorlage).
+// userData.id verbindet das 3D-Objekt mit der Figur im Spielzustand.
 function makeGroup(p) {
   const g = template(p.type, p.color).clone();
   applyView(g);
@@ -533,158 +1035,295 @@ function makeGroup(p) {
 }
 
 /* =========================================================
-   SPIELZUSTAND
+   E  SPIELZUSTAND
+   ---------------------------------------------------------
+   G = alles über die laufende Partie, C = die Schachuhr.
+   Außerdem: welche 3D-Figur gehört zu welcher Figur, und wo
+   liegen geschlagene Figuren ("Ablage" neben dem Brett)?
    ========================================================= */
+// G.st        aktuelle Stellung
+// G.history   frühere Zustände (für "Zug zurück")
+// G.keys      Stellungs-Texte aller bisherigen Stellungen (Wiederholung)
+// G.captured  geschlagene Figuren, getrennt nach der Farbe, die GESCHLAGEN HAT
+// G.lastMove  letzter Zug (wird gelb markiert)
+// G.selected  angetipptes Feld (-1 = keins), G.legal = dessen erlaubte Züge
+// G.phase     'setup' | 'play' | 'promo' | 'paused' | 'over'
+// G.drawOffer Farbe, die Remis angeboten hat (oder null)
+// G.pending   Zug, der auf die Wahl der Umwandlungsfigur wartet
 const G = {
   st: initialState(), history: [], keys: [], captured: { w: [], b: [] },
   lastMove: null, selected: -1, legal: [], phase: 'setup', drawOffer: null, pending: null,
 };
+// C.enabled  Uhr an?   C.base  Startzeit (ms)   C.inc  Gutschrift pro Zug (ms)
+// C.t        Restzeit je Farbe (ms)   C.running  wessen Uhr läuft (oder null)
+// C.last     Zeitpunkt der letzten Uhr-Aktualisierung   C.started  erster Zug gemacht?
 const C = { enabled: true, base: 600000, inc: 0, t: { w: 600000, b: 600000 }, running: null, last: 0, started: false };
 const groups = new Map();      // id -> Group (Figuren auf dem Brett)
 const trayGroups = new Map();  // id -> Group (geschlagene Figuren)
-let trayPer = 5;
+let trayPer = 5;               // geschlagene Figuren pro Reihe in der Ablage (passt resize() an)
 
+// Platz Nummer i in der Ablage. Weiß legt links unten ab, Schwarz rechts oben
+// (jeweils auf der eigenen Seite des Spielers).
 function trayPos(capturer, i) {
   const row = Math.floor(i / trayPer), col = i % trayPer, x = BOARD / 2 + 0.55 + col * 0.62;
   return capturer === 'w' ? new THREE.Vector3(-x, -0.3, 3.9 - row * 0.8) : new THREE.Vector3(x, -0.3, -3.9 + row * 0.8);
 }
-const TRAY_S = 0.6;
+const TRAY_S = 0.6;   // geschlagene Figuren werden auf 60 % verkleinert
 
+// Alle 3D-Figuren entfernen
 function clearPieces() {
   for (const g of groups.values()) scene.remove(g);
   for (const g of trayGroups.values()) scene.remove(g);
-  groups.clear(); trayGroups.clear(); anims.length = 0;
-}
-function rebuild3D() {
-  clearPieces();
-  G.st.board.forEach((p, s) => { if (!p) return; const g = makeGroup(p); g.position.copy(sqPos(s)); scene.add(g); groups.set(p.id, g); });
-  for (const c of ['w', 'b']) G.captured[c].forEach((p, i) => {
-    const g = makeGroup(p); g.position.copy(trayPos(c, i)); g.scale.setScalar(TRAY_S); scene.add(g); trayGroups.set(p.id, g);
-  });
-}
-function layoutTrays() {
-  for (const c of ['w', 'b']) G.captured[c].forEach((p, i) => { const g = trayGroups.get(p.id); if (g) g.position.copy(trayPos(c, i)); });
+  groups.clear();
+  trayGroups.clear();
+  anims.length = 0;   // laufende Animationen abbrechen
 }
 
-/* ---------- Animationen ---------- */
+// Alle 3D-Figuren neu aufbauen, passend zum Spielzustand G
+// (nach Spielstart und nach "Zug zurück")
+function rebuild3D() {
+  clearPieces();
+  G.st.board.forEach((p, s) => {
+    if (!p) return;
+    const g = makeGroup(p);
+    g.position.copy(sqPos(s));
+    scene.add(g);
+    groups.set(p.id, g);
+  });
+  for (const c of ['w', 'b']) G.captured[c].forEach((p, i) => {
+    const g = makeGroup(p);
+    g.position.copy(trayPos(c, i));
+    g.scale.setScalar(TRAY_S);
+    scene.add(g);
+    trayGroups.set(p.id, g);
+  });
+}
+
+// Geschlagene Figuren neu anordnen (wenn sich die Bildschirmgröße ändert)
+function layoutTrays() {
+  for (const c of ['w', 'b']) G.captured[c].forEach((p, i) => {
+    const g = trayGroups.get(p.id);
+    if (g) g.position.copy(trayPos(c, i));
+  });
+}
+
+/* =========================================================
+   F  ANIMATIONEN
+   ---------------------------------------------------------
+   Eine Animation bewegt eine Figur in "dur" Sekunden von ihrer
+   jetzigen Lage zu einem Ziel (Position, Drehung, Größe).
+   runAnims() wird bei jedem Bild aufgerufen und rückt alle
+   laufenden Animationen ein Stück weiter.
+   ========================================================= */
 const anims = [];
-const IDQ = new THREE.Quaternion();
+const IDQ = new THREE.Quaternion();   // "keine Drehung" (Figur steht gerade)
+// Ease-Funktionen: wandeln den Fortschritt 0…1 in eine weiche Bewegung um.
+// ease: langsam anfahren und abbremsen. easeOut: schnell starten, sanft landen.
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+// Animation starten. g = Figur, p1 = Zielposition, q1 = Zieldrehung,
+// dur = Dauer in Sekunden. Optionen o:
+//   scale – Zielgröße, arc – Höhe eines Bogens (Figur "hüpft"),
+//   out   – easeOut statt ease, done – Funktion, die am Ende aufgerufen wird
 function animateTo(g, p1, q1, dur, o = {}) {
+  // eine evtl. noch laufende Animation derselben Figur beenden
   for (let i = anims.length - 1; i >= 0; i--) if (anims[i].g === g) anims.splice(i, 1);
   anims.push({ g, p0: g.position.clone(), q0: g.quaternion.clone(), s0: g.scale.x, p1: p1.clone(), q1: q1.clone(),
     s1: o.scale ?? g.scale.x, t: 0, dur, arc: o.arc || 0, fn: o.out ? easeOut : ease, done: o.done });
 }
+
+// Alle Animationen um dt Sekunden weiterrechnen.
+// Rückwärts durch die Liste, damit beim Entfernen (splice) nichts übersprungen wird.
 function runAnims(dt) {
   for (let i = anims.length - 1; i >= 0; i--) {
-    const a = anims[i]; a.t = Math.min(1, a.t + dt / a.dur); const e = a.fn(a.t);
-    a.g.position.lerpVectors(a.p0, a.p1, e); a.g.position.y += a.arc * Math.sin(Math.PI * e);
-    a.g.quaternion.slerpQuaternions(a.q0, a.q1, e);
-    a.g.scale.setScalar(a.s0 + (a.s1 - a.s0) * e);
-    if (a.t >= 1) { anims.splice(i, 1); a.done && a.done(); }
+    const a = anims[i];
+    a.t = Math.min(1, a.t + dt / a.dur);   // Fortschritt 0…1
+    const e = a.fn(a.t);                   // weicher Fortschritt
+    a.g.position.lerpVectors(a.p0, a.p1, e);            // Position dazwischen
+    a.g.position.y += a.arc * Math.sin(Math.PI * e);    // Bogen nach oben
+    a.g.quaternion.slerpQuaternions(a.q0, a.q1, e);     // Drehung dazwischen
+    a.g.scale.setScalar(a.s0 + (a.s1 - a.s0) * e);      // Größe dazwischen
+    if (a.t >= 1) {
+      anims.splice(i, 1);
+      a.done && a.done();   // falls vorhanden: "fertig"-Funktion aufrufen
+    }
   }
 }
 
-/* ---------- Klang ---------- */
+/* =========================================================
+   G  KLANG
+   ---------------------------------------------------------
+   Ein kurzes "Klack" (Holz auf Holz), ohne Tondatei: ein Ton
+   wird erzeugt, fällt schnell in der Höhe und wird leiser.
+   vol = Lautstärke, f = Starttonhöhe in Hertz.
+   ========================================================= */
 let actx = null;
 function knock(vol = 0.35, f = 190) {
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
-    o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.09);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.15);
-  } catch (e) {}
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();   // Audio einmal anlegen
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();   // o = Tongeber, g = Lautstärkeregler
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(70, t + 0.09);   // Ton fällt auf 70 Hz
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);     // und verklingt
+    o.connect(g).connect(actx.destination);                   // Tongeber → Regler → Lautsprecher
+    o.start(t);
+    o.stop(t + 0.15);
+  } catch (e) {}   // ohne Ton weiterspielen, falls Audio nicht geht
 }
 
 /* =========================================================
-   MARKIERUNGEN
+   H  FELD-MARKIERUNGEN
+   ---------------------------------------------------------
+   Färbt die Platten aus Abschnitt B: letzter Zug (gelb),
+   König im Schach (rot), gegriffene Figur (orange) und
+   mögliche Zielfelder (hellgrün).
    ========================================================= */
-function setHL(s, color, op) { const m = hl[s]; m.visible = true; m.material.color.set(color); m.material.opacity = op; }
+// Feld s in Farbe color mit Deckkraft op (0…1) markieren
+function setHL(s, color, op) {
+  const m = hl[s];
+  m.visible = true;
+  m.material.color.set(color);
+  m.material.opacity = op;
+}
+// Alle Markierungen neu setzen (erst alle aus, dann die nötigen an)
 function updateHighlights() {
   hl.forEach(m => m.visible = false);
   if (G.lastMove) { setHL(G.lastMove.from, 0xffc23d, 0.45); setHL(G.lastMove.to, 0xffd970, 0.33); }
   if (G.phase !== 'setup' && inCheck(G.st)) setHL(kingSq(G.st.board, G.st.turn), 0xff3b30, 0.6);
-  const sel = drag ? drag.from : G.selected;
+  const sel = drag ? drag.from : G.selected;   // gezogene oder angetippte Figur
   if (sel >= 0) {
     setHL(sel, 0xffb020, 0.7); // Herkunftsfeld
+    // Zielfelder; das Feld unter dem Finger leuchtet stärker
     for (const m of G.legal) setHL(m.to, 0x90ee90, drag && drag.hover === m.to ? 0.92 : 0.6); // hellgrün
   }
 }
 
 /* =========================================================
-   EINGABE: Figur am Finger (Pendel)
+   I  EINGABE: Figur am Finger (Pendel)
+   ---------------------------------------------------------
+   Bedienung:
+   - Figur greifen und auf ein Zielfeld ziehen, oder
+   - Figur antippen und danach das Zielfeld antippen.
+   Woher weiß man, welches Feld unter dem Finger liegt? Mit einem
+   "Strahl" (Raycaster): von der Kamera durch den Fingerpunkt in
+   die Szene – das erste getroffene Objekt ist das angetippte.
+   Pointer Events (pointerdown/move/up) funktionieren mit Finger
+   und Maus. pointerId unterscheidet mehrere Finger.
    ========================================================= */
+// ndc = Fingerposition umgerechnet auf -1…+1 (so erwartet es three.js)
 const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2(), Y_AXIS = new THREE.Vector3(0, 1, 0);
+// LIFT = wie hoch die Figur angehoben wird, GRAV = Schwerkraft fürs Pendeln,
+// MAX_TILT = stärkste Schräglage (im Bogenmaß, 0.2 ≈ 11°)
 const LIFT = 1.0, GRAV = 60, MAX_TILT = 0.2;
-let drag = null;
+let drag = null;   // gerade gezogene Figur (oder null)
 
+// Strahl von der Kamera durch den Bildschirmpunkt des Ereignisses e
 function setRay(e) {
   const r = renderer.domElement.getBoundingClientRect();
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
 }
+// Punkt auf dem Strahl (Start o, Richtung d), der in der Höhe y liegt
 function pointOnRay(o, d, y) { return o.clone().addScaledVector(d, (y - o.y) / d.y); }
-function squareAtPoint(p) { const f = Math.floor(p.x + 4), r = Math.floor(4 - p.z); return on(f, r) ? sq(f, r) : -1; }
+// Welches Feld liegt unter dem 3D-Punkt p? (-1 = neben dem Brett)
+function squareAtPoint(p) {
+  const f = Math.floor(p.x + 4), r = Math.floor(4 - p.z);
+  return on(f, r) ? sq(f, r) : -1;
+}
+// Auf welchem Feld steht die Figur mit dieser id?
 function idToSquare(id) { return G.st.board.findIndex(p => p && p.id === id); }
+
+// Welches Feld wurde angetippt? Erst schauen, ob eine Figur getroffen wurde
+// (wichtig bei hohen Figuren, die ins Nachbarfeld ragen), sonst das Brettfeld.
 function pickSquare() {
-  const hits = raycaster.intersectObjects([...groups.values()], true);
+  const hits = raycaster.intersectObjects([...groups.values()], true);   // nach Entfernung sortiert
   for (const h of hits) {
-    if (h.object.userData.outline) continue;
-    let vis = true; for (let x = h.object; x; x = x.parent) if (!x.visible) { vis = false; break; }
+    if (h.object.userData.outline) continue;   // Kontur ignorieren
+    // unsichtbare Teile ignorieren (z. B. das 3D-Modell in der 2D-Ansicht)
+    let vis = true;
+    for (let x = h.object; x; x = x.parent) if (!x.visible) { vis = false; break; }
     if (!vis) continue;
-    let o = h.object; while (o && !o.userData.id) o = o.parent;
-    if (o) { const s = idToSquare(o.userData.id); if (s >= 0) return s; }
+    // vom getroffenen Teil nach oben bis zur Figur mit id laufen
+    let o = h.object;
+    while (o && !o.userData.id) o = o.parent;
+    if (o) {
+      const s = idToSquare(o.userData.id);
+      if (s >= 0) return s;
+    }
   }
   return squareAtPoint(pointOnRay(raycaster.ray.origin, raycaster.ray.direction, 0));
 }
 
 const cvs = renderer.domElement;
-cvs.addEventListener('contextmenu', e => e.preventDefault());
+cvs.addEventListener('contextmenu', e => e.preventDefault());   // kein Menü bei langem Drücken
+
+// Finger/Maus wird aufgesetzt
 cvs.addEventListener('pointerdown', e => {
-  if (G.phase !== 'play' || drag) return;
+  if (G.phase !== 'play' || drag) return;   // nur im Spiel, nur ein Finger gleichzeitig
   setRay(e);
-  const s = pickSquare(); if (s < 0) { G.selected = -1; G.legal = []; updateHighlights(); return; }
+  const s = pickSquare();
+  if (s < 0) { G.selected = -1; G.legal = []; updateHighlights(); return; }   // neben das Brett
+  // Es war schon eine Figur ausgewählt und jetzt wurde ein erlaubtes Zielfeld angetippt → ziehen
   if (G.selected >= 0 && s !== G.selected) {
     const m = G.legal.find(m => m.to === s);
     if (m) { commitMove(m, false); return; }
   }
+  // Eigene Figur → greifen. Sonst Auswahl aufheben.
   const p = G.st.board[s];
   if (p && p.color === G.st.turn) startDrag(e, s);
   else { G.selected = -1; G.legal = []; updateHighlights(); }
 });
+
+// Figur auf Feld s greifen
 function startDrag(e, s) {
   const p = G.st.board[s], g = groups.get(p.id);
+  // eine noch laufende Animation dieser Figur stoppen und sie gerade hinstellen
   for (let i = anims.length - 1; i >= 0; i--) if (anims[i].g === g) anims.splice(i, 1);
-  g.position.copy(sqPos(s)); g.quaternion.identity();
+  g.position.copy(sqPos(s));
+  g.quaternion.identity();
+  // Pendel: P = Aufhängepunkt (Figurenspitze, folgt dem Finger),
+  //         B = Schwerpunkt, hängt im Abstand L darunter und schwingt nach
   const h = H[p.type], L = h * 0.6, top = sqPos(s, h);
   drag = {
     pointerId: e.pointerId, from: s, g, H: h, L, lift: 0, hover: s,
     P: top.clone(), B: top.clone().add(new THREE.Vector3(0, -L, 0)), Bp: null,
-    ro: raycaster.ray.origin.clone(), rd: raycaster.ray.direction.clone(),
-    x0: e.clientX, y0: e.clientY, t0: performance.now(), dist: 0,
+    ro: raycaster.ray.origin.clone(), rd: raycaster.ray.direction.clone(),   // aktueller Strahl
+    x0: e.clientX, y0: e.clientY, t0: performance.now(), dist: 0,            // für "nur angetippt?"
   };
-  drag.Bp = drag.B.clone();
-  G.selected = s; G.legal = legalFrom(G.st, s);
-  try { cvs.setPointerCapture(e.pointerId); } catch (_) {}
+  drag.Bp = drag.B.clone();   // vorherige Lage von B (für die Pendel-Rechnung)
+  G.selected = s;
+  G.legal = legalFrom(G.st, s);
+  try { cvs.setPointerCapture(e.pointerId); } catch (_) {}   // Finger "festhalten", auch außerhalb der Fläche
   knock(0.12, 300);
   updateHighlights();
 }
+
+// Finger bewegt sich: Strahl merken (die Figur bewegt physics()),
+// Feld unter dem Finger bestimmen
 window.addEventListener('pointermove', e => {
-  if (!drag || e.pointerId !== drag.pointerId) return;
+  if (!drag || e.pointerId !== drag.pointerId) return;   // nur der greifende Finger zählt
   setRay(e);
-  drag.ro.copy(raycaster.ray.origin); drag.rd.copy(raycaster.ray.direction);
-  drag.dist = Math.max(drag.dist, Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0));
+  drag.ro.copy(raycaster.ray.origin);
+  drag.rd.copy(raycaster.ray.direction);
+  drag.dist = Math.max(drag.dist, Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0));   // weiteste Entfernung vom Start
   const hv = squareAtPoint(pointOnRay(drag.ro, drag.rd, 0));
   if (hv !== drag.hover) { drag.hover = hv; updateHighlights(); }
 });
+
+// Finger wird losgelassen (cancel = true: Browser hat die Berührung abgebrochen)
 function endDrag(e, cancel) {
   if (!drag || e.pointerId !== drag.pointerId) return;
-  const d = drag; drag = null;
+  const d = drag;
+  drag = null;
+  // "quick" = nur kurz angetippt (kaum bewegt, unter 0,45 s) → Auswahl bleibt für Tippen-Tippen
   const quick = d.dist < 15 && performance.now() - d.t0 < 450;
+  // über einem erlaubten Zielfeld losgelassen? → Zug ausführen
   const m = !cancel && d.hover !== d.from ? G.legal.find(m => m.to === d.hover) : null;
   if (m && G.phase === 'play') { commitMove(m, true); return; }
+  // sonst: Figur zurück auf ihr Feld gleiten lassen
   animateTo(d.g, sqPos(d.from), IDQ, 0.28, { out: true, done: () => knock(0.15) });
   if (!(quick || d.hover === d.from) || cancel) { G.selected = -1; G.legal = []; }
   updateHighlights();
@@ -692,91 +1331,141 @@ function endDrag(e, cancel) {
 window.addEventListener('pointerup', e => endDrag(e, false));
 window.addEventListener('pointercancel', e => endDrag(e, true));
 
+// Ziehen von außen abbrechen (z. B. bei Pause oder Spielende): Figur zurückstellen
 function cancelDrag() {
   if (!drag) return;
-  const d = drag; drag = null;
+  const d = drag;
+  drag = null;
   animateTo(d.g, sqPos(d.from), IDQ, 0.25, { out: true });
 }
 
-// Pendel-Physik: Spitze der Figur hängt am Finger, Figur schwingt nach
-const tmp = new THREE.Vector3(), P0 = new THREE.Vector3();
+// Pendel-Physik: Spitze der Figur hängt am Finger, Figur schwingt nach.
+// Wird bei jedem Bild aufgerufen (dt = vergangene Zeit in Sekunden).
+// Verfahren ("Verlet"): Die Geschwindigkeit ergibt sich aus der aktuellen
+// und der vorherigen Lage (B - Bp). Danach wird B wieder auf den festen
+// Abstand L zum Aufhängepunkt P gezogen – wie an einer Stange.
+const tmp = new THREE.Vector3(), P0 = new THREE.Vector3();   // Hilfsvektoren (wiederverwendet)
 function physics(dt) {
-  const d = drag; if (!d) return;
+  const d = drag;
+  if (!d) return;
+  // Anheben: lift läuft in 0,16 s von 0 auf 1; py = Zielhöhe der Spitze
   d.lift = Math.min(1, d.lift + dt / 0.16);
   const py = d.H + LIFT * easeOut(d.lift);
-  const target = pointOnRay(d.ro, d.rd, py);
+  const target = pointOnRay(d.ro, d.rd, py);   // Punkt unter dem Finger in dieser Höhe
   // beim Anheben sanft zum Finger gleiten statt springen (verhindert Anfangsschwung)
   if (d.lift < 1) target.lerpVectors(d.P, target, Math.min(1, dt * 22));
   P0.copy(d.P);
+  // In 6 kleinen Teilschritten rechnen → stabiler und ruhiger.
+  // damp = Dämpfung (Luftwiderstand), damit das Pendeln abklingt.
   const n = 6, h = dt / n, damp = Math.pow(0.0015, h);
   for (let i = 1; i <= n; i++) {
-    d.P.lerpVectors(P0, target, i / n);
-    tmp.subVectors(d.B, d.Bp).multiplyScalar(damp);
+    d.P.lerpVectors(P0, target, i / n);                 // Aufhängepunkt schrittweise zum Ziel
+    tmp.subVectors(d.B, d.Bp).multiplyScalar(damp);     // Geschwindigkeit (gedämpft)
     d.Bp.copy(d.B);
-    d.B.add(tmp); d.B.y -= GRAV * h * h;
-    tmp.subVectors(d.B, d.P); const len = tmp.length() || 1e-6;
+    d.B.add(tmp);                                       // weiterbewegen ...
+    d.B.y -= GRAV * h * h;                              // ... und Schwerkraft
+    tmp.subVectors(d.B, d.P);                           // B auf Abstand L zu P ziehen
+    const len = tmp.length() || 1e-6;
     d.B.copy(d.P).addScaledVector(tmp, d.L / len);
   }
+  // Richtung "oben" der Figur = von B nach P
   const up = tmp.subVectors(d.P, d.B).normalize();
+  // In der 2D-Ansicht nicht pendeln: Figur bleibt gerade
   if (view2D) { up.set(0, 1, 0); d.B.copy(d.P).addScaledVector(up, -d.L); d.Bp.copy(d.B); }
+  // Schräglage begrenzen (höchstens MAX_TILT)
   const minY = Math.cos(MAX_TILT);
   if (up.y < minY) {
-    const hz = Math.hypot(up.x, up.z);
+    const hz = Math.hypot(up.x, up.z);   // waagerechter Anteil
     if (hz < 1e-6) up.set(0, 1, 0);
-    else { const k = Math.sin(MAX_TILT) / hz; up.set(up.x * k, minY, up.z * k); }
-    d.B.copy(d.P).addScaledVector(up, -d.L); d.Bp.lerp(d.B, 0.6);
+    else {
+      const k = Math.sin(MAX_TILT) / hz;
+      up.set(up.x * k, minY, up.z * k);
+    }
+    d.B.copy(d.P).addScaledVector(up, -d.L);
+    d.Bp.lerp(d.B, 0.6);   // Schwung teilweise wegnehmen
   }
+  // Figur entsprechend drehen und so hinstellen, dass ihre Spitze bei P ist
   d.g.quaternion.setFromUnitVectors(Y_AXIS, up);
   d.g.position.copy(d.P).addScaledVector(up, -d.H);
 }
 
 /* =========================================================
-   ZÜGE
+   J  ZÜGE AUSFÜHREN
+   ---------------------------------------------------------
+   commitMove  – Figur zum Ziel bewegen; bei Umwandlung erst fragen
+   finalizeMove – Zug wirklich ausführen (Zustand, Grafik, Uhr)
+   checkEnd    – Matt, Patt oder Remis?
+   undo        – letzten Zug zurücknehmen
    ========================================================= */
+// dropped = true: Figur wurde per Ziehen abgelegt (kurze Landung);
+// false: per Tippen gezogen (Figur hüpft im Bogen zum Ziel)
 function commitMove(m, dropped) {
   const p = G.st.board[m.from], g = groups.get(p.id);
   if (dropped) animateTo(g, sqPos(m.to), IDQ, 0.2, { out: true, done: () => knock() });
   else animateTo(g, sqPos(m.to), IDQ, 0.38, { arc: 0.9, done: () => knock() });
-  G.selected = -1; G.legal = [];
+  G.selected = -1;
+  G.legal = [];
+  // Umwandlung: Zug parken, Auswahlfenster zeigen; weiter geht es,
+  // wenn eine Figur gewählt wurde (Abschnitt L, "Umwandlung")
   if (m.promo) {
-    G.phase = 'promo'; G.pending = m;
-    const cap = G.st.board[m.to]; if (cap) groups.get(cap.id).visible = false;
+    G.phase = 'promo';
+    G.pending = m;
+    const cap = G.st.board[m.to];
+    if (cap) groups.get(cap.id).visible = false;   // geschlagene Figur schon mal ausblenden
     showPromo(p.color);
-    updateHighlights(); updateUI();
+    updateHighlights();
+    updateUI();
     return;
   }
   finalizeMove(m, 'q');
 }
+
+// Momentaufnahme des Zustands für "Zug zurück".
+// Listen werden kopiert (slice), damit spätere Änderungen sie nicht verändern.
 function snapshot() {
   return { st: G.st, captured: { w: G.captured.w.slice(), b: G.captured.b.slice() }, lastMove: G.lastMove, keys: G.keys.slice(), started: C.started };
 }
+
+// Zug m wirklich ausführen; promoType = gewählte Umwandlungsfigur
 function finalizeMove(m, promoType) {
   const before = G.st, mover = before.board[m.from];
-  const capSq = m.ep ? sq(fileOf(m.to), rankOf(m.from)) : m.to;
+  const capSq = m.ep ? sq(fileOf(m.to), rankOf(m.from)) : m.to;   // Feld der geschlagenen Figur
   const cap = before.board[capSq];
   G.history.push(snapshot());
   G.st = apply(before, m, promoType);
 
+  // Geschlagene Figur in die Ablage fliegen lassen (im Bogen, verkleinert)
   if (cap) {
-    const cg = groups.get(cap.id); groups.delete(cap.id); cg.visible = true;
-    G.captured[mover.color].push(cap); trayGroups.set(cap.id, cg);
+    const cg = groups.get(cap.id);
+    groups.delete(cap.id);
+    cg.visible = true;
+    G.captured[mover.color].push(cap);
+    trayGroups.set(cap.id, cg);
     animateTo(cg, trayPos(mover.color, G.captured[mover.color].length - 1), IDQ, 0.55, { arc: 1.6, scale: TRAY_S });
   }
+  // Rochade: Turm von rf (Feld vorher) nach rt (Feld nachher) hüpfen lassen
   if (m.castle) {
     const h = rankOf(m.from), rf = m.castle === 'K' ? sq(7, h) : sq(0, h), rt = m.castle === 'K' ? sq(5, h) : sq(3, h);
     animateTo(groups.get(G.st.board[rt].id), sqPos(rt), IDQ, 0.42, { arc: 0.7 });
   }
+  // Umwandlung: Bauer entfernen, neue Figur "aufploppen" lassen (von winzig auf normal)
   if (m.promo) {
-    const pg = groups.get(mover.id); scene.remove(pg); groups.delete(mover.id);
+    const pg = groups.get(mover.id);
+    scene.remove(pg);
+    groups.delete(mover.id);
     const np = G.st.board[m.to], ng = makeGroup(np);
-    ng.position.copy(sqPos(m.to)); ng.scale.setScalar(0.01); scene.add(ng); groups.set(np.id, ng);
+    ng.position.copy(sqPos(m.to));
+    ng.scale.setScalar(0.01);
+    scene.add(ng);
+    groups.set(np.id, ng);
     animateTo(ng, sqPos(m.to), IDQ, 0.3, { scale: 1, out: true, done: () => knock(0.3, 260) });
   }
   G.lastMove = { from: m.from, to: m.to };
   G.keys.push(posKey(G.st));
-  G.drawOffer = null;
+  G.drawOffer = null;   // ein Zug lehnt ein Remisangebot automatisch ab
 
-  // Uhr
+  // Uhr: Zeitgutschrift für den Ziehenden, dann läuft die Uhr des Gegners.
+  // Beim allerersten Zug von Weiß startet die Uhr (für Schwarz).
   if (C.enabled) {
     const now = performance.now();
     if (C.started) { C.t[mover.color] += C.inc; C.running = opp(mover.color); C.last = now; }
@@ -784,60 +1473,94 @@ function finalizeMove(m, promoType) {
   }
   G.phase = 'play';
   checkEnd();
-  updateHighlights(); updateUI();
+  updateHighlights();
+  updateUI();
 }
+
+// Ist die Partie vorbei? (wird nach jedem Zug aufgerufen)
 function checkEnd() {
   const st = G.st, moves = allLegal(st), who = st.turn === 'w' ? 'Weiß' : 'Schwarz', other = st.turn === 'w' ? 'Schwarz' : 'Weiß';
+  // Kein erlaubter Zug: im Schach = Matt, sonst Patt
   if (!moves.length) {
     if (inCheck(st)) return endGame('Schachmatt!', `${other} gewinnt`);
     return endGame('Patt', `Remis – ${who} hat keinen Zug mehr`);
   }
+  // 50 Züge (= 100 Halbzüge) ohne Schlagen oder Bauernzug
   if (st.half >= 100) return endGame('Remis', '50 Züge ohne Schlagen oder Bauernzug');
+  // Dieselbe Stellung zum dritten Mal?
   const k = G.keys[G.keys.length - 1];
   if (G.keys.filter(x => x === k).length >= 3) return endGame('Remis', 'Dreifache Stellungswiederholung');
   if (insufficient(st.board)) return endGame('Remis', 'Kein Mattmaterial mehr');
 }
+
+// Zug zurück: letzte Momentaufnahme wiederherstellen und die Grafik neu aufbauen
 function undo() {
   if (!G.history.length || G.phase === 'promo') return;
   cancelDrag();
   const s = G.history.pop();
-  G.st = s.st; G.captured = s.captured; G.lastMove = s.lastMove; G.keys = s.keys;
-  G.selected = -1; G.legal = []; G.drawOffer = null; G.phase = 'play';
+  G.st = s.st;
+  G.captured = s.captured;
+  G.lastMove = s.lastMove;
+  G.keys = s.keys;
+  G.selected = -1;
+  G.legal = [];
+  G.drawOffer = null;
+  G.phase = 'play';
   C.started = s.started;
-  C.running = C.enabled && C.started ? G.st.turn : null; C.last = performance.now();
-  hide('over');
-  rebuild3D(); updateHighlights(); updateUI();
+  C.running = C.enabled && C.started ? G.st.turn : null;   // Uhr des Spielers am Zug läuft
+  C.last = performance.now();
+  hide('over');   // falls das Spiel gerade zu Ende war
+  rebuild3D();
+  updateHighlights();
+  updateUI();
 }
 
 /* =========================================================
-   UHR
+   K  SCHACHUHR
    ========================================================= */
+// Zeit (Millisekunden) als Text: "1:05:00", "9:59" oder unter 20 s "12.3"
 function fmt(ms) {
   if (!C.enabled) return '∞';
   ms = Math.max(0, ms);
   if (ms < 20000) return (Math.floor(ms / 100) / 10).toFixed(1);
+  // s = Sekunden (aufgerundet), h = Stunden, m = Minuten, x = Rest-Sekunden
   const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  // padStart(2, '0'): immer zweistellig, z. B. "05"
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`;
 }
+
+// Bei jedem Bild: vergangene Zeit von der laufenden Uhr abziehen.
+// now = aktuelle Zeit in ms (von requestAnimationFrame).
 function clockTick(now) {
+  // Uhr steht (aus, noch nicht gestartet, Pause, Ende …) → nur Zeitpunkt merken
   if (!C.enabled || !C.running || !(G.phase === 'play' || G.phase === 'promo')) { C.last = now; return; }
-  C.t[C.running] -= now - C.last; C.last = now;
+  C.t[C.running] -= now - C.last;
+  C.last = now;
+  // Zeit abgelaufen?
   if (C.t[C.running] <= 0) {
     C.t[C.running] = 0;
     const loser = C.running, winner = opp(loser);
-    if (G.phase === 'promo') { hide('promo'); G.pending = null; rebuild3D(); }
+    if (G.phase === 'promo') { hide('promo'); G.pending = null; rebuild3D(); }   // offene Umwandlung verwerfen
     cancelDrag();
+    // Schachregel: Hat der Gegner kein Mattmaterial mehr, ist es Remis statt Sieg
     if (insufficient(G.st.board, winner)) endGame('Zeit abgelaufen', 'Remis – kein Mattmaterial beim Gegner');
     else endGame('Zeit abgelaufen', `${winner === 'w' ? 'Weiß' : 'Schwarz'} gewinnt`);
   }
 }
 
 /* =========================================================
-   OBERFLÄCHE
+   L  OBERFLÄCHE
+   ---------------------------------------------------------
+   Spieler-Bereiche (Uhr + Knöpfe), Spielende, Pause,
+   Umwandlung und Einstellungen.
    ========================================================= */
+// Kurzschreibweisen: $('x') = Element mit id "x", show/hide = ein-/ausblenden
 const $ = id => document.getElementById(id);
 const show = id => $(id).classList.remove('hidden'), hide = id => $(id).classList.add('hidden');
 
+// ---------- Spieler-Bereiche ----------
+// HTML für den Bereich eines Spielers (c = 'w' oder 'b').
+// data-a="…" sagt, welche Aktion ein Knopf auslöst (siehe Klick-Auswertung unten).
 function panelHTML(c) {
   return `<div class="panel" id="panel-${c}">
     <div class="who"><span class="dot ${c}"></span>${c === 'w' ? 'Weiß' : 'Schwarz'}<span class="mat"></span></div>
@@ -852,139 +1575,242 @@ function panelHTML(c) {
       <button data-a="new" class="primary hidden" style="grid-column:1/3">Neues Spiel</button>
     </div></div>`;
 }
-document.body.insertAdjacentHTML('beforeend', panelHTML('b') + panelHTML('w'));
+document.body.insertAdjacentHTML('beforeend', panelHTML('b') + panelHTML('w'));   // beide Bereiche einfügen
 const panels = { w: $('panel-w'), b: $('panel-b') };
-const lastTxt = { w: '', b: '' };
+const lastTxt = { w: '', b: '' };   // zuletzt angezeigte Uhrzeit (nur bei Änderung neu schreiben)
 
+// Klick-Auswertung: EIN Empfänger pro Bereich statt einer pro Knopf.
+// closest('button') findet den Knopf, auch wenn auf ein Kind-Element getippt wurde.
 for (const c of ['w', 'b']) panels[c].addEventListener('click', e => {
-  const btn = e.target.closest('button'); if (!btn) return;
-  const a = btn.dataset.a;
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const a = btn.dataset.a;   // Wert von data-a
   if (a === 'pause') pauseGame(c);
   else if (a === 'undo') undo();
-  else if (a === 'draw') { if (G.phase === 'play') { G.drawOffer = c; updateUI(); } }
+  else if (a === 'draw') { if (G.phase === 'play') { G.drawOffer = c; updateUI(); } }   // Remis anbieten
   else if (a === 'accept') { if (G.drawOffer === opp(c)) { cancelDrag(); endGame('Remis', 'Remis vereinbart'); } }
   else if (a === 'decline') { G.drawOffer = null; updateUI(); }
   else if (a === 'resign') {
-    if (btn.dataset.armed) { cancelDrag(); endGame(`${c === 'w' ? 'Weiß' : 'Schwarz'} gibt auf`, `${c === 'w' ? 'Schwarz' : 'Weiß'} gewinnt`); }
-    else { btn.dataset.armed = 1; btn.textContent = 'Wirklich?'; btn.classList.add('danger');
-      setTimeout(() => { delete btn.dataset.armed; btn.textContent = '⚑ Aufgeben'; btn.classList.remove('danger'); }, 3000); }
+    // Aufgeben mit Sicherheitsabfrage: 1. Tippen → "Wirklich?" (3 s lang), 2. Tippen → aufgeben
+    if (btn.dataset.armed) {
+      cancelDrag();
+      endGame(`${c === 'w' ? 'Weiß' : 'Schwarz'} gibt auf`, `${c === 'w' ? 'Schwarz' : 'Weiß'} gewinnt`);
+    }
+    else {
+      btn.dataset.armed = 1;
+      btn.textContent = 'Wirklich?';
+      btn.classList.add('danger');
+      setTimeout(() => { delete btn.dataset.armed; btn.textContent = '⚑ Aufgeben'; btn.classList.remove('danger'); }, 3000);
+    }
   }
-  else if (a === 'new') openSetup(c === 'b');
+  else if (a === 'new') openSetup(c === 'b');   // Einstellungen zum Spieler gedreht öffnen
   else if (a === 'view') setView(!view2D);
 });
 
-function material() { let w = 0, b = 0; for (const p of G.st.board) if (p) (p.color === 'w' ? (w += VAL[p.type]) : (b += VAL[p.type])); return w - b; }
+// Materialbilanz: Summe der Figurenwerte Weiß minus Schwarz
+function material() {
+  let w = 0, b = 0;
+  for (const p of G.st.board) if (p) (p.color === 'w' ? (w += VAL[p.type]) : (b += VAL[p.type]));
+  return w - b;
+}
+
+// Beide Spieler-Bereiche auf den aktuellen Stand bringen
+// (wer ist dran, Schach?, Material, Remisangebot, welche Knöpfe sind gesperrt)
 function updateUI() {
   const chk = G.phase !== 'setup' && inCheck(G.st), diff = material(), over = G.phase === 'over';
   for (const c of ['w', 'b']) {
-    const P = panels[c], mine = G.st.turn === c && (G.phase === 'play' || G.phase === 'promo');
+    const P = panels[c], mine = G.st.turn === c && (G.phase === 'play' || G.phase === 'promo');   // mine: dieser Spieler ist dran
     P.classList.toggle('active', mine);
     const st = P.querySelector('.status');
     st.textContent = over ? '' : mine ? (chk ? 'Schach!' : 'Du bist am Zug') : '';
     st.classList.toggle('check', mine && chk);
-    const md = c === 'w' ? diff : -diff;
+    const md = c === 'w' ? diff : -diff;   // Vorsprung aus Sicht dieses Spielers
     P.querySelector('.mat').textContent = md > 0 ? `+${md}` : '';
+    // Kasten "Remis angeboten" nur beim GEGNER des Anbietenden zeigen
     P.querySelector('.offer').classList.toggle('hidden', !(G.drawOffer === opp(c) && G.phase === 'play'));
-    const q = a => P.querySelector(`[data-a="${a}"]`);
+    const q = a => P.querySelector(`[data-a="${a}"]`);   // Knopf mit data-a="a" finden
     const busy = G.phase !== 'play';
-    q('pause').disabled = busy; q('draw').disabled = busy || G.drawOffer === c; q('resign').disabled = busy;
+    q('pause').disabled = busy;
+    q('draw').disabled = busy || G.drawOffer === c;
+    q('resign').disabled = busy;
     q('undo').disabled = !G.history.length || G.phase === 'promo' || G.phase === 'setup';
     q('draw').textContent = G.drawOffer === c ? 'Angeboten …' : '½ Remis';
     q('new').classList.toggle('hidden', !over);
   }
 }
+
+// Uhrzeiten anzeigen (bei jedem Bild aufgerufen; schreibt nur, wenn sich der Text ändert)
 function updateClocks() {
   for (const c of ['w', 'b']) {
     const txt = fmt(C.t[c]);
     if (txt !== lastTxt[c]) { panels[c].querySelector('.time').textContent = txt; lastTxt[c] = txt; }
-    panels[c].classList.toggle('low', C.enabled && C.t[c] < 20000);
+    panels[c].classList.toggle('low', C.enabled && C.t[c] < 20000);   // unter 20 s: rot
   }
 }
 
+// ---------- Spielende ----------
+// Ergebnis in beide Kästen (oben/unten) schreiben und anzeigen.
+// Hinweis: title und sub kommen nur aus diesem Code (keine Eingaben),
+// deshalb dürfen sie ohne esc() in innerHTML.
 function endGame(title, sub) {
-  G.phase = 'over'; C.running = null; G.selected = -1; G.legal = []; G.drawOffer = null;
+  G.phase = 'over';
+  C.running = null;
+  G.selected = -1;
+  G.legal = [];
+  G.drawOffer = null;
   const html = `<h2>${title}</h2><p>${sub}</p><div class="row-btns"><button class="primary" data-a="again">Neues Spiel</button><button data-a="look">Brett ansehen</button></div>`;
-  $('over-top').innerHTML = html; $('over-bottom').innerHTML = html;
-  show('over'); updateHighlights(); updateUI();
+  $('over-top').innerHTML = html;
+  $('over-bottom').innerHTML = html;
+  show('over');
+  updateHighlights();
+  updateUI();
   knock(0.4, 140);
 }
+// Knöpfe im Spielende-Fenster. Wer oben tippt (Schwarz), bekommt die
+// Einstellungen zu sich gedreht.
 $('over').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button');
+  if (!b) return;
   if (b.dataset.a === 'again') openSetup(!!b.closest('#over-top'));
   if (b.dataset.a === 'look') hide('over');
 });
 
-// Pause
-let pausedBy = null;
+// ---------- Pause ----------
+let pausedBy = null;   // wer Pause gedrückt hat (Fenster wird zu ihm gedreht)
 function pauseGame(c) {
   if (G.phase !== 'play') return;
-  cancelDrag(); pausedBy = c; G.phase = 'paused';
+  cancelDrag();
+  pausedBy = c;
+  G.phase = 'paused';   // clockTick() lässt die Uhr in dieser Phase stehen
   $('pause-card').classList.toggle('flip', c === 'b');
-  show('pause'); updateUI(); updateHighlights();
+  show('pause');
+  updateUI();
+  updateHighlights();
 }
 $('resume').onclick = () => { G.phase = 'play'; C.last = performance.now(); hide('pause'); updateUI(); };
 $('pause-new').onclick = () => { hide('pause'); openSetup(pausedBy === 'b'); };
 
-// Umwandlung
+// ---------- Umwandlung ----------
+// [Kürzel, Name, Symbol] – daraus werden die vier Knöpfe erzeugt
 const PROMO = [['q', 'Dame', '♛'], ['r', 'Turm', '♜'], ['b', 'Läufer', '♝'], ['n', 'Springer', '♞']];
 $('promo-row').innerHTML = PROMO.map(([t, n, g]) => `<button data-t="${t}"><span class="g">${g}</span><span class="n">${n}</span></button>`).join('');
-function showPromo(color) { $('promo-card').classList.toggle('flip', color === 'b'); show('promo'); }
+// Fenster zeigen, für Schwarz gedreht
+function showPromo(color) {
+  $('promo-card').classList.toggle('flip', color === 'b');
+  show('promo');
+}
+// Figur gewählt → geparkten Zug (G.pending) mit dieser Figur ausführen
 $('promo-row').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || G.phase !== 'promo') return;
-  hide('promo'); const m = G.pending; G.pending = null; finalizeMove(m, b.dataset.t);
+  const b = e.target.closest('button');
+  if (!b || G.phase !== 'promo') return;
+  hide('promo');
+  const m = G.pending;
+  G.pending = null;
+  finalizeMove(m, b.dataset.t);
 });
 
-// Setup
+// ---------- Einstellungen (vor dem Spiel) ----------
+// Auswahl: Bedenkzeit in Minuten (0 = ohne Uhr) und Gutschrift in Sekunden
 const MINS = [1, 3, 5, 10, 15, 30, 60, 0], INCS = [0, 2, 3, 5, 10];
-let selMin = 10, selInc = 0;
+let selMin = 10, selInc = 0;   // aktuelle Wahl
+// Chips erzeugen, z. B. <button data-m="5">5'</button>
 $('chips-min').innerHTML = MINS.map(m => `<button data-m="${m}">${m ? m + "'" : '∞'}</button>`).join('');
 $('chips-inc').innerHTML = INCS.map(i => `<button data-i="${i}">+${i}s</button>`).join('');
+
+// Auswahl anzeigen: gewählten Chip grün, Minutenzahl schreiben.
+// "+b.dataset.m" macht aus dem Text "5" die Zahl 5.
 function renderSetup() {
   document.querySelectorAll('#chips-min button').forEach(b => b.classList.toggle('on', +b.dataset.m === selMin));
   document.querySelectorAll('#chips-inc button').forEach(b => b.classList.toggle('on', +b.dataset.i === selInc));
   $('min-val').textContent = selMin ? `${selMin} min` : 'ohne Uhr';
-  $('chips-inc').style.opacity = selMin ? 1 : 0.35;
+  $('chips-inc').style.opacity = selMin ? 1 : 0.35;   // ohne Uhr ist die Gutschrift bedeutungslos
 }
-$('chips-min').onclick = e => { const b = e.target.closest('button'); if (b) { selMin = +b.dataset.m; renderSetup(); } };
-$('chips-inc').onclick = e => { const b = e.target.closest('button'); if (b && selMin) { selInc = +b.dataset.i; renderSetup(); } };
+$('chips-min').onclick = e => {
+  const b = e.target.closest('button');
+  if (b) { selMin = +b.dataset.m; renderSetup(); }
+};
+$('chips-inc').onclick = e => {
+  const b = e.target.closest('button');
+  if (b && selMin) { selInc = +b.dataset.i; renderSetup(); }
+};
+// Plus/Minus: Schrittweite wächst mit der Zeit (unter 10 min: 1, unter 30: 5, sonst 15), höchstens 180 min
 const stepOf = m => m < 10 ? 1 : m < 30 ? 5 : 15;
 $('min-plus').onclick = () => { selMin = selMin === 0 ? 1 : Math.min(180, selMin + stepOf(selMin)); renderSetup(); };
 $('min-minus').onclick = () => { if (selMin > 1) { selMin = Math.max(1, selMin - stepOf(selMin - 1)); renderSetup(); } };
+// Dreh-Knöpfe ⟲: drehen den Kasten, dessen id in data-rot steht
 document.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => $(b.dataset.rot).classList.toggle('flip'));
 
+// Einstellungen öffnen (flip = zu Schwarz gedreht)
 function openSetup(flip) {
-  cancelDrag(); hide('over'); hide('pause'); hide('promo');
-  G.phase = 'setup'; C.running = null;
+  cancelDrag();
+  hide('over');
+  hide('pause');
+  hide('promo');
+  G.phase = 'setup';
+  C.running = null;
   $('setup-card').classList.toggle('flip', !!flip);
-  renderSetup(); show('setup'); updateUI(); updateHighlights();
+  renderSetup();
+  show('setup');
+  updateUI();
+  updateHighlights();
 }
+
+// "Spiel starten": alles auf Anfang setzen
 $('start').onclick = () => {
   knock(0.01); // Audio freischalten
-  G.st = initialState(); G.history = []; G.captured = { w: [], b: [] }; G.lastMove = null;
-  G.keys = [posKey(G.st)]; G.selected = -1; G.legal = []; G.drawOffer = null; G.pending = null;
-  C.enabled = selMin > 0; C.base = selMin * 60000; C.inc = selInc * 1000;
-  C.t = { w: C.base, b: C.base }; C.running = null; C.started = false; lastTxt.w = lastTxt.b = '';
-  rebuild3D(); hide('setup'); G.phase = 'play';
-  updateHighlights(); updateUI(); updateClocks();
+  // Spielzustand zurücksetzen
+  G.st = initialState();
+  G.history = [];
+  G.captured = { w: [], b: [] };
+  G.lastMove = null;
+  G.keys = [posKey(G.st)];
+  G.selected = -1;
+  G.legal = [];
+  G.drawOffer = null;
+  G.pending = null;
+  // Uhr einstellen (Minuten → Millisekunden)
+  C.enabled = selMin > 0;
+  C.base = selMin * 60000;
+  C.inc = selInc * 1000;
+  C.t = { w: C.base, b: C.base };
+  C.running = null;
+  C.started = false;
+  lastTxt.w = lastTxt.b = '';
+  // Figuren aufstellen und los
+  rebuild3D();
+  hide('setup');
+  G.phase = 'play';
+  updateHighlights();
+  updateUI();
+  updateClocks();
 };
 
 /* =========================================================
-   GRÖSSE & SCHLEIFE
+   M  BILDSCHIRMGRÖSSE UND HAUPTSCHLEIFE
    ========================================================= */
 // Uhr-Panels so skalieren, dass sie neben dem Brett bleiben
+// (Y = Kamerahöhe, t = tan(halber Blickwinkel) – aus resize())
 function fitPanels(Y, t) {
   const w = innerWidth, h = innerHeight, vmin = Math.min(w, h) / 100;
   const boardPx = (BOARD + 0.1) / (2 * Y * t) * h;          // Brettbreite in Pixeln (inkl. Rand)
   const free = (w - boardPx) / 2 - 2 * vmin;                 // Platz zwischen Bildschirmrand und Brett
-  const k = Math.max(0.45, Math.min(1, free / (38.5 * vmin)));
+  const k = Math.max(0.45, Math.min(1, free / (38.5 * vmin)));   // Verkleinerung, zwischen 45 % und 100 %
   for (const c of ['w', 'b']) panels[c].style.zoom = k;
 }
+
+// Bei jeder Größenänderung: Bild neu einpassen.
+// Die Kamera wird so hoch gesetzt, dass 10,2 Einheiten (Brett + etwas Rand)
+// sowohl in die Höhe als auch in die Breite passen.
 function resize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h); camera.aspect = w / h;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;   // Seitenverhältnis
   const need = 10.2 / 2, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const Y = Math.max(need / t, need / (t * camera.aspect));
-  camera.position.set(0, Y, 0); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
+  const Y = Math.max(need / t, need / (t * camera.aspect));   // nötige Kamerahöhe
+  camera.position.set(0, Y, 0);
+  camera.lookAt(0, 0, 0);
+  camera.updateProjectionMatrix();
+  // Wie viele geschlagene Figuren passen nebeneinander neben das Brett? (2 bis 8)
   const halfW = (Y + 0.3) * t * camera.aspect;
   trayPer = Math.max(2, Math.min(8, Math.floor((halfW - BOARD / 2 - 0.9) / 0.62)));
   fitPanels(Y, t);
@@ -993,16 +1819,28 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
+// Hauptschleife: wird ca. 60-mal pro Sekunde aufgerufen (requestAnimationFrame).
+// dt = Zeit seit dem letzten Bild in Sekunden, höchstens 0,05 – sonst würde
+// nach einer Unterbrechung (z. B. Fenster im Hintergrund) alles springen.
 let lastT = performance.now();
 function loop(now) {
-  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-  physics(dt); runAnims(dt); clockTick(now); updateClocks();
-  renderer.render(scene, camera);
-  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  physics(dt);       // gegriffene Figur pendeln lassen
+  runAnims(dt);      // Animationen weiter
+  clockTick(now);    // Uhr weiter
+  updateClocks();    // Uhr anzeigen
+  renderer.render(scene, camera);   // Bild malen
+  requestAnimationFrame(loop);      // nächstes Bild anfordern
 }
-rebuild3D(); setView(view2D); updateUI(); updateClocks();
-$('loading').remove();
-openSetup(false);
+
+// ---------- Start ----------
+rebuild3D();
+setView(view2D);
+updateUI();
+updateClocks();
+$('loading').remove();   // Lade-Hinweis weg – alles hat geklappt
+openSetup(false);        // mit den Einstellungen beginnen
 requestAnimationFrame(loop);
 })(); // Ende der Funktion, die den ganzen Spielcode umschließt
 </script>
