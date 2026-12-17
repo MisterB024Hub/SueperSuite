@@ -75,6 +75,11 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
 ## Schach
 - [x] **Schach (3D, von Niko) offline-fähig gemacht** (17.12.): three.js lokal statt aus dem
       Internet, klassisches Skript statt ES-Modul (siehe ENTSCHEIDUNGEN Nr. 17).
+- [x] **Schach-Code lesbarer gemacht** (17.12.): Inhaltsverzeichnis, Wörterbuch der Kurznamen,
+      Erklärung zu jedem Abschnitt (A–M) und zu schwierigen Zeilen, Zeilenumbrüche statt dichter
+      Einzeiler. Verhalten unverändert (Syntaxbaum vorher/nachher identisch).
+- [ ] Optional: Namen im Schach-Code auf Deutsch umstellen (z. B. `attacked` → `istAngegriffen`);
+      bewusst noch nicht gemacht.
 - [ ] **Auf dem Tisch testen**: Läuft die 3D-Grafik flüssig in 4K (RTX 3060)? Touch-Ziehen der
       Figuren, zwei Spieler gleichzeitig (Uhr-Knöpfe beider Seiten)?
 - Abweichungen von den Projektregeln (nur notiert – nicht ohne Freigabe ändern):
