@@ -113,6 +113,9 @@ Fragen 1–9, 11, 13 → ENTSCHEIDUNGEN Nr. 11, 16, 19–28. Noch offen, aber er
 - [x] **Tischkicker** von Niko aufgenommen (17.12.): `spiele/kicker/kicker.html`, Version 1.0.0.
       Canvas, Multitouch (jeder Finger steuert eine Stange), ohne Bibliotheken, läuft offline.
 - [ ] **Whiteboard** (Canvas, mehrere Finger gleichzeitig zeichnen).
+- [ ] **Täglich-Kugel**: ausgewählte Online-Spiele mit täglichem Rätsel (z. B. spelltower.org),
+      gesperrt gegen das übrige Internet (Browser-Richtlinie + abgeschotteter iframe).
+      Ausnahme von „Kein Internet“ – Vorschlag folgt, erst nach Freigabe bauen. **[in Arbeit: Niko]**
 - [ ] **Info-Anwendung** (Termine, Speiseplan, Ansprechpartner, Lageplan).
 - [x] Rückkehr zur Startseite, wenn niemand den Tisch benutzt (Ruhezustand, im Admin einstellbar).
 - [ ] Idle-Bildschirm (Bildschirmschoner) – siehe „Startoberfläche – später“.
