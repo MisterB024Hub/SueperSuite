@@ -1,0 +1,38 @@
+/* =====================================================================
+   uhr.css – Aussehen von Uhr · Timer (im Fenster der Startoberfläche)
+   Alle Klassen beginnen mit "uhr-", damit nichts mit der Startoberfläche
+   kollidiert. Im maximierten Fenster wird alles größer.
+   ===================================================================== */
+.uhr-app { height: 100%; display: flex; flex-direction: column; gap: 1.5vmin; }
+
+.uhr-reiter { display: flex; gap: 1vmin; justify-content: center; }
+.uhr-tab {
+  padding: .8vmin 3vmin; border-radius: 3vmin; font-weight: 700; font-size: 2vmin;
+  background: #e6ebef; color: #1d7a8c;
+}
+.uhr-tab.aktiv { background: #1d7a8c; color: #fff; }
+
+/* Nur die gewählte Ansicht zeigen */
+.uhr-seite { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vmin; min-height: 0; }
+.uhr-app[data-ansicht="uhr"] .uhr-seite-uhr,
+.uhr-app[data-ansicht="timer"] .uhr-seite-timer { display: flex; }
+
+.uhr-zeit { font-size: 9vmin; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1; color: #1b2430; }
+.uhr-datum { font-size: 2.4vmin; color: #555; }
+.uhr-rest.blinkt { color: #c53030; font-weight: 600; font-size: 6.5vmin; animation: uhr-blinken 1s steps(2) infinite; }
+@keyframes uhr-blinken { 50% { opacity: .25; } }
+
+.uhr-reihe { display: flex; gap: 1vmin; flex-wrap: wrap; justify-content: center; }
+.uhr-k {
+  padding: 1.1vmin 1.8vmin; border-radius: 1.2vmin; font-size: 1.9vmin; font-weight: 700;
+  background: #fff; color: #1b2430; box-shadow: 0 .3vmin .9vmin rgba(0,0,0,.15);
+}
+.uhr-k.uhr-haupt { background: #1d7a8c; color: #fff; min-width: 12vmin; text-align: center; }
+.uhr-k.gedrueckt, .uhr-tab.gedrueckt { transform: scale(.95); }
+
+/* Maximiert: groß und gut lesbar über den ganzen Tisch */
+.fenster.maximiert .uhr-zeit { font-size: 24vmin; }
+.fenster.maximiert .uhr-rest.blinkt { font-size: 16vmin; }
+.fenster.maximiert .uhr-datum { font-size: 4.5vmin; }
+.fenster.maximiert .uhr-tab { font-size: 3vmin; padding: 1.2vmin 4vmin; }
+.fenster.maximiert .uhr-k { font-size: 3vmin; padding: 1.8vmin 3vmin; }

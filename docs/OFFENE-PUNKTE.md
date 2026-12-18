@@ -10,54 +10,43 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
        Tabelle in `docs/KIOSK.md` → danach Entscheidung Variante A/B bzw. lokaler Server.
 2. [x] **Fotos** der AppSuite-Startansicht geliefert; Konzept abgestimmt →
        `docs/STARTOBERFLAECHE.md` (17.12.).
-3. [ ] **Design-Entwurf** der Startoberfläche gemeinsam erarbeiten, Freigabe abwarten.
-       Dazu: Admin-Vorschläge freigeben (`docs/STARTOBERFLAECHE.md`, Abschnitt 6).
-       **[in Arbeit: Branch claude/dazzling-einstein-ddghcl]**
-4. [ ] **Erste Version**: Startbildschirm bis Einbindung der vorhandenen Apps/Spiele.
-       Vorher die Fragen unten (Abschnitt „Vor der Startoberfläche zu klären“) beantworten.
+3. [x] **Design-Entwurf** abgenommen, Admin-Bereich freigegeben (17.12.) → Entwurf in
+       `docs/entwurf/`.
+4. [x] **Erste Version** gebaut (17.12.): Startoberfläche 1.0.0, gemeinsame Bausteine 1.0.0,
+       Uhr · Timer 1.0.0; Monopoly, Schach, Kicker, Touch-Test eingebunden (je 1.1.0).
+       Siehe `docs/STARTOBERFLAECHE.md`.
+4a. [ ] **Startoberfläche auf dem Tisch testen** – Checkliste in `docs/STARTOBERFLAECHE.md`,
+       Abschnitt 9 (Nutzer). Danach Feinschliff (Ballgefühl, Größen, Farben).
 5. [ ] Kiosk endgültig einrichten (`docs/KIOSK.md`, Schritte 2–4), mit der IT abstimmen.
 
 ## Weitere Tischtests
-- [ ] **Touch-Test in Chrome/Edge auf dem Tisch** (`werkzeuge/touchtest.html`):
+- [ ] **Touch-Test in Chrome/Edge auf dem Tisch** (`werkzeuge/touchtest/touchtest.html`,
+      auch über Startoberfläche → Werkzeuge):
       Wie viele Finger gleichzeitig? Kommen Pointer Events an? Bildschirm-Faktor
       (Windows-Skalierung, z. B. 150 %)? Ergebnis in `docs/TISCH.md` eintragen.
 - [ ] **Monopoly auf dem Tisch** im Kiosk testen, länger als 5 Minuten.
 - [ ] **Schrift prüfen**: Monopoly nutzt zuerst „Arial Narrow“ – die gibt es auf Windows 10 nur
       mit Office. Fehlt sie, wird Segoe UI genommen (breiter) → Straßennamen auf Überlauf prüfen.
 
-## Vor der Startoberfläche zu klären (mit Empfehlung, noch nicht entschieden)
-1. **HTML oder Electron?** → entschieden: HTML (siehe ENTSCHEIDUNGEN Nr. 11).
-2. **Ordnerstruktur:** Empfehlung `start.html` im Hauptordner, daneben `gemeinsam/` (CSS/JS),
-   `spiele/…`, `apps/…` (Info, Whiteboard), `werkzeuge/`. Jede App eigener Namensraum
-   (`window.START`, `window.KICKER` …).
-3. **Gemeinsame Hilfsdateien teilen oder kopieren?** Empfehlung: teilen über `gemeinsam/`
-   (`esc()`, Touch-Auswertung, Navigation, Speichern, Bildschirmtastatur) – klassische Skripte
-   mit relativem Pfad funktionieren auch über `file://`. Monopoly vorerst **nicht** umbauen,
-   später als eigener Schritt mit vollem Testlauf.
-4. **Navigation:** Empfehlung: Browser startet einmal mit `start.html`; Apps wechseln mit
-   `location.replace('../../start.html')` (kein Verlauf). Nur wenn eine App direkt gestartet
-   wurde, ruft „Zurück“ `window.close()` auf.
-5. **Ausgang aus der Übersicht:** Empfehlung: kein sichtbarer Schließen-Knopf; Admins kommen
-   per Tastatur (Strg+Alt+Entf). Optional versteckte Admin-Geste für Neu laden/Diagnose.
-6. **Speicher-Schlüssel:** Alle `file://`-Seiten teilen sich einen `localStorage` →
-   Empfehlung: Präfixe wie `suite.<app>.…` (Monopoly-Schlüssel kann bleiben).
-7. **Inhalt der Startoberfläche** → entschieden, siehe `docs/STARTOBERFLAECHE.md`
-   (V1: Ordner Spiele und Werkzeuge; Apps Uhr/Timer, Whiteboard, Info).
-8. **Git-Ablauf** → entschieden, siehe `CLAUDE.md`.
-9. **Testen ohne Tisch:** Claude testet mit Node, Playwright (nachgestellte Touch-Ereignisse) und
-   4K-Bildschirmfotos; für jeden Schritt eine kurze Checkliste für den echten Tisch.
-10. **Windows-Skalierung** beim Touch-Test notieren (siehe oben).
-11. **Schrift** für die ganze Suite festlegen (Empfehlung: Segoe UI, ist auf Windows vorhanden).
-12. **Chrome/Edge-Startoptionen** (z. B. `--disable-pinch`, `--noerrdialogs`,
-    `--disable-session-crashed-bubble`, `--autoplay-policy=no-user-gesture-required`, `--lang=de`)
-    – nach Freigabe.
-13. **Namen:** Titel „Spielname“ in Monopoly ersetzen? Anzeigename der Suite (z. B. „SueperSuite“)?
+## Grundsatzfragen zur Startoberfläche – alle entschieden (17.12.)
+Fragen 1–9, 11, 13 → ENTSCHEIDUNGEN Nr. 11, 16, 19–28. Noch offen, aber erst nach dem Tischtest:
+- **Windows-Skalierung** beim Touch-Test notieren (Admin → Diagnose zeigt sie an).
+- **Chrome/Edge-Startoptionen** (z. B. `--disable-pinch`, `--noerrdialogs`,
+  `--disable-session-crashed-bubble`, `--autoplay-policy=no-user-gesture-required`, `--lang=de`)
+  – nach dem Vorab-Test festlegen, nur nach Freigabe.
+
+## Startoberfläche – als Nächstes / später
+- [ ] Bildschirmschoner und Nachtruhe (Admin → Ruhezustand).
+- [ ] Bälle im Admin bearbeiten (Name, Farbe, Reihenfolge, Ordnerinhalt) – bisher nur in
+      `start/js/konfiguration.js`; im Admin nur ein-/ausblenden.
+- [ ] Hintergrundbild wählbar.
+- [ ] „Drehen“ im Rundmenü, sobald eine App es anbietet.
+- [ ] Ruhezustand-Änderungen gelten erst nach Neuladen der Seite (bewusst einfach gehalten).
 
 ## Bekannte Auffälligkeiten im Code (nur notiert – nicht ohne Freigabe beheben)
-- `spiele/monopoly/LIESMICH.txt` beschreibt noch Start über XStarter und Pfad `C:/Spiele/monopoly/`;
-  README nennt `C:/Spiele/SueperSuite/…`. Kommentare in `main.js` („XStarter kehrt zur
-  AppSuite zurück“) und `touchtest.html` ebenso veraltet.
-- `werkzeuge/touchtest.html` nutzt `click` und feste `px`-Größen (auf 4K sehr klein).
+- ~~XStarter-Texte in `LIESMICH.txt`, `main.js`, `touchtest.html`~~ → mit der Startoberfläche
+  behoben (17.12.).
+- `werkzeuge/touchtest/touchtest.html` nutzt `click` und feste `px`-Größen (auf 4K sehr klein).
 - Monopoly `Spiel._pruefeZustand`: prüft `sitz`, Karten-IDs im Stapel, Aufbau von
   Versteigerung/Handel nicht → ein solcher kaputter Stand könnte die Anzeige stören.
 - Spielende: bankrotte Spieler stehen in Sitzreihenfolge statt in der Reihenfolge des Ausscheidens.
@@ -73,7 +62,8 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
 - [ ] Eigene Straßennamen und Spieltitel (Platzhalter „Spielname“ in `js/anzeige.js`).
 - [ ] Optional: die vier Vereinfachungen wie im Original (siehe `docs/ENTSCHEIDUNGEN.md`).
 - [ ] Optional: Spielernamen über die eigene Bildschirmtastatur statt Farbnamen.
-- [ ] Wenn die Startoberfläche steht: „Zurück zur Übersicht“ navigiert zur Übersicht statt `window.close()`.
+- [x] „Zurück zur Übersicht“ und Menüknopf → „Schließen“ führen zur Startoberfläche;
+      Spielstand wird vorher gespeichert (Monopoly 1.1.0, 17.12.).
 
 ## Schach
 - [x] **Schach (3D, von Niko) offline-fähig gemacht** (17.12.): three.js lokal statt aus dem
@@ -93,8 +83,9 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
     (z. B. Zugzahlen-Test „Perft“, Rochade, en passant, Umwandlung, Patt, Remisregeln).
   - Kein Speichern des laufenden Spiels; nur die Ansicht (2D/3D) unter dem Schlüssel
     `tischschach-view` (ohne Präfix `suite.…`, siehe Frage 6 oben).
-  - Kein Knopf „Zurück zur Übersicht“ (kommt mit der Startoberfläche).
-  - Kein Browsertest im Ordner `tests/` (bisher nur ein einmaliger Test durch Claude).
+  - ~~Kein Knopf „Zurück zur Übersicht“~~ → Menüknopf der Suite (Schach 1.1.0, 17.12.).
+  - Browsertest: nur Öffnen und Schließen über die Startoberfläche (`tests/ui_start_test.py`),
+    kein Test des Spiels selbst.
 
 ## Tischkicker
 - [ ] **Auf dem Tisch testen**: Wie viele Finger gleichzeitig? Läuft es flüssig in 4K
@@ -107,19 +98,21 @@ Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLA
   - Tastenkürzel `d` (Debug-Anzeige), `p`/`Esc` (Pause), `f` (Vollbild) – auf dem Tisch ohne
     Tastatur egal; beim Admin-Konzept bedenken.
   - Knopf „Vollbild“ / `requestFullscreen` ist im Kiosk überflüssig, schadet aber nicht.
-  - Kein Knopf „Zurück zur Übersicht“ (kommt mit der Startoberfläche).
-  - In `docs/STARTOBERFLAECHE.md` steht „später Kicker“ – kann jetzt in V1 (Datei gehört
-    gerade dem anderen Branch, deshalb hier nicht geändert).
+  - ~~Kein Knopf „Zurück zur Übersicht“~~ → Menüknopf der Suite; Version steht jetzt in
+    `spiele/kicker/modul.js` (Kicker 1.1.0, 17.12.). Kicker ist in V1 im Ordner „Spiele“.
+  - Die Menüknöpfe sitzen beim Kicker etwas weiter innen (über/unter den Pause-Knöpfen).
 
 ## Versionsnummern nachrüsten (Regel: `CLAUDE.md`, „Versionsnummern“)
-- [ ] Monopoly, Schach und Touch-Test haben noch keine Modul-Versionsnummer → bei der
-      nächsten Änderung am jeweiligen Modul einführen (Code-Änderung, nur nach Freigabe).
+- [x] Alle Module haben eine Versionsnummer in ihrer `modul.js` (17.12.); der Admin-Bereich
+      zeigt sie unter „Versionen“.
 
 ## Weitere Anwendungen
-- [ ] **Uhr/Timer** (App, öffnet als Fenster, maximierbar) – Teil von V1 der Startoberfläche.
+- [x] **Uhr · Timer** 1.0.0 (17.12.): Fenster auf der Startoberfläche, maximierbar.
+- [ ] Uhr · Timer: optional Stoppuhr, mehrere Timer, eigener Signalton wählbar.
 - [ ] **Bildschirmtastatur** als gemeinsamer Baustein (zum Spieler gedreht).
 - [x] **Tischkicker** von Niko aufgenommen (17.12.): `spiele/kicker/kicker.html`, Version 1.0.0.
       Canvas, Multitouch (jeder Finger steuert eine Stange), ohne Bibliotheken, läuft offline.
 - [ ] **Whiteboard** (Canvas, mehrere Finger gleichzeitig zeichnen).
 - [ ] **Info-Anwendung** (Termine, Speiseplan, Ansprechpartner, Lageplan).
-- [ ] Idle-Bildschirm / Rückkehr zur Startseite, wenn niemand den Tisch benutzt.
+- [x] Rückkehr zur Startseite, wenn niemand den Tisch benutzt (Ruhezustand, im Admin einstellbar).
+- [ ] Idle-Bildschirm (Bildschirmschoner) – siehe „Startoberfläche – später“.

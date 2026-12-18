@@ -5,6 +5,8 @@
   <!-- Verhindert, dass der Browser die Seite verkleinert oder zoomt -->
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
   <title>Touch-Test</title>
+  <!-- Menüknopf der Suite (zurück zur Startoberfläche, Ton, Hilfe) -->
+  <link rel="stylesheet" href="../../gemeinsam/css/menueknopf.css">
   <style>
     /* Grundlayout: ganze Fläche, dunkler Hintergrund */
     html, body {
@@ -74,7 +76,7 @@
     #k-links { left: 20px;   top: 50%;  transform: translateY(-50%) rotate(90deg); }
     #k-rechts{ right: 20px;  top: 50%;  transform: translateY(-50%) rotate(-90deg); }
 
-    /* Schließen-Knopf oben links: beendet den Browser → zurück zur AppSuite */
+    /* Schließen-Knopf oben links: zurück zur Startoberfläche der Suite */
     #schliessen {
       position: absolute;
       left: 20px;
@@ -85,14 +87,6 @@
       color: white;
       border: none;
       border-radius: 8px;
-    }
-    #schliessen-hinweis {
-      position: absolute;
-      left: 20px;
-      top: 80px;
-      font-size: 16px;
-      color: #ffb4ab;
-      display: none;
     }
 
     #zuruecksetzen {
@@ -128,7 +122,16 @@
   <button class="knopf" id="k-rechts">Rechts</button>
   <button id="zuruecksetzen">Zurücksetzen</button>
   <button id="schliessen">✕ Schließen</button>
-  <div id="schliessen-hinweis">Fenster ließ sich nicht schließen – bitte Alt+F4.</div>
+
+  <!-- Gemeinsame Bausteine der Suite und die Angaben zu diesem Modul (Version) -->
+  <script src="../../gemeinsam/js/einstellungen.js"></script>
+  <script src="../../gemeinsam/js/basis.js"></script>
+  <script src="../../gemeinsam/js/menueknopf.js"></script>
+  <script src="modul.js"></script>
+  <script>
+    // Menüknopf in den Ecken: Ton, Hilfe, Schließen
+    SUITE.Menueknopf.einrichten({ modul: 'touchtest', schliessen: true });
+  </script>
 
   <script>
     // Hier merken wir uns alle Finger, die gerade auf dem Tisch liegen.
@@ -233,14 +236,8 @@
       });
     });
 
-    // Schließen: Browserfenster zu → XStarter kehrt zur AppSuite zurück.
-    // Das klappt, wenn das Fenster direkt per Befehl geöffnet wurde
-    // (z. B. chrome.exe --kiosk ...). Sonst blockiert der Browser das.
-    $('schliessen').addEventListener('click', () => {
-      window.close();
-      // Ist das Fenster eine halbe Sekunde später noch offen, Hinweis zeigen
-      setTimeout(() => { $('schliessen-hinweis').style.display = 'block'; }, 500);
-    });
+    // Schließen: zurück zur Startoberfläche der Suite (gemeinsam/js/basis.js)
+    $('schliessen').addEventListener('click', () => SUITE.zurueckZurStart());
 
     // Alles auf Anfang
     $('zuruecksetzen').addEventListener('click', () => {

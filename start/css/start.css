@@ -1,0 +1,139 @@
+/* =====================================================================
+   start.css – Aussehen der Startoberfläche
+   ---------------------------------------------------------------------
+   Größen in vmin (1 % der kürzeren Bildschirmseite) → gleiche Wirkung in
+   Full HD und 4K. Der Admin-Bereich ist die Ausnahme: Er wird mit Maus
+   und Tastatur bedient und nutzt deshalb normale Pixelgrößen.
+   ===================================================================== */
+:root {
+  --ball: 15vmin;                         /* Ballgröße; ändert der Admin-Bereich */
+  --schrift: "Segoe UI", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; width: 100%; height: 100%; overflow: hidden;
+  font-family: var(--schrift);
+  /* Browser-Gesten (Zoomen, Scrollen, Markieren) aus – jede Berührung
+     kommt bei unserem JavaScript an */
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  /* Hintergrund: ruhiger Verlauf mit feinem Punktraster (später austauschbar) */
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0 / 3vmin 3vmin,
+    radial-gradient(ellipse at 30% 20%, #2b5f86 0%, #163650 45%, #0c1c2c 100%);
+}
+
+/* ------------------------------ Bälle ------------------------------ */
+.ball {
+  position: absolute; left: 0; top: 0;
+  width: var(--ball); height: var(--ball);
+  margin: calc(var(--ball) / -2) 0 0 calc(var(--ball) / -2);   /* Mitte = Position */
+  border-radius: 50%; background: #fff;
+  box-shadow: 0 1.2vmin 2.6vmin rgba(0,0,0,.45), inset 0 -0.6vmin 1.2vmin rgba(0,0,0,.12);
+  will-change: transform;                 /* Hinweis an den Browser: wird oft bewegt */
+}
+.ball svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+.ball .ring-text { font: 700 11px var(--schrift); letter-spacing: 1.4px; text-transform: uppercase; }
+.ball.gedrueckt { box-shadow: 0 0 0 0.8vmin rgba(255,255,255,.5), 0 1.2vmin 2.6vmin rgba(0,0,0,.45); }
+
+/* ------------------------------ Fenster ------------------------------ */
+.fenster {
+  position: absolute; left: 0; top: 0;
+  width: 64vmin; height: 40vmin;
+  background: #f7f5ef; color: #1b2430;
+  border-radius: 2vmin;
+  box-shadow: 0 2vmin 5vmin rgba(0,0,0,.5);
+  border: 0.5vmin solid var(--fc, #888);   /* --fc = Farbe des Balls */
+  display: flex; flex-direction: column;
+  transform-origin: 50% 50%;
+  animation: fenster-auf .22s ease-out;
+}
+@keyframes fenster-auf { from { opacity: 0; } to { opacity: 1; } }
+.fenster.maximiert { border-radius: 0; }
+.fenster .kopf {
+  display: flex; align-items: center; gap: 1.5vmin;
+  padding: 1.2vmin 1.6vmin;
+  background: var(--fc, #888); color: #fff;
+  font-weight: 700; font-size: 2.6vmin;
+  border-radius: 1.4vmin 1.4vmin 0 0;
+}
+.fenster.maximiert .kopf { border-radius: 0; }
+.fenster .kopf .titel { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fenster .fk {           /* Knöpfe im Kopf: maximieren, schließen */
+  width: 4.6vmin; height: 4.6vmin; border-radius: 50%; flex: none;
+  background: rgba(255,255,255,.25); display: grid; place-items: center; font-size: 2.6vmin;
+}
+.fenster .fk.gedrueckt { background: rgba(255,255,255,.5); }
+.fenster .inhalt { flex: 1; padding: 2.4vmin; overflow: hidden; min-height: 0; }
+.griff {                 /* Ecke zum Vergrößern mit der Maus; mit Touch: zwei Finger */
+  position: absolute; right: .6vmin; bottom: .6vmin; width: 3.4vmin; height: 3.4vmin;
+  background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,.25) 50%);
+  border-radius: 0 0 1.2vmin 0;
+}
+.fenster.maximiert .griff { display: none; }
+
+/* Kacheln im Ordner */
+.kacheln { display: flex; gap: 2.4vmin; flex-wrap: wrap; }
+.kachel {
+  width: 16vmin; border-radius: 1.4vmin; background: #fff; overflow: hidden;
+  box-shadow: 0 .4vmin 1.2vmin rgba(0,0,0,.18);
+}
+.kachel .bild { height: 10vmin; display: grid; place-items: center; }
+.kachel .bild svg { height: 70%; pointer-events: none; }
+.kachel .name { padding: 1vmin 1.2vmin .3vmin; font-weight: 700; font-size: 2vmin; }
+.kachel .art { padding: 0 1.2vmin 1.2vmin; font-size: 1.5vmin; color: #666; }
+.kachel.gedrueckt { transform: scale(.96); }
+
+.platzhalter {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.5vmin; color: #555; font-size: 2.4vmin; text-align: center; padding: 0 3vmin;
+}
+.platzhalter b { font-size: 3.2vmin; color: #1b2430; }
+
+/* ------------------------------ Meldungen ------------------------------ */
+/* Kurze Meldung, zur nächsten Tischkante gedreht (Position setzt main.js) */
+.meldung {
+  position: absolute; left: 0; top: 0;
+  background: rgba(0,0,0,.82); color: #fff; padding: 1.4vmin 2.6vmin; border-radius: 3vmin;
+  font-size: 2.2vmin; max-width: 60vmin; text-align: center;
+  z-index: 90000; pointer-events: none;
+  opacity: 0; transition: opacity .25s;
+}
+.meldung.zeigen { opacity: 1; }
+
+/* ------------------------------ Admin-Bereich ------------------------------ */
+/* Bewusst nüchtern, nicht gedreht, normale Pixelgrößen (Maus + Tastatur). */
+.admin {
+  position: fixed; inset: 0; z-index: 200000; display: none;
+  background: rgba(8,16,26,.85); align-items: center; justify-content: center;
+  font-size: 15px; color: #1b2430;
+  user-select: text; -webkit-user-select: text; touch-action: auto;
+}
+.admin.offen { display: flex; }
+.admin .pin, .admin .seite { background: #fff; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.admin .pin { padding: 28px 34px; text-align: center; width: 360px; }
+.admin .pin input { font-size: 26px; width: 180px; text-align: center; letter-spacing: 10px; padding: 6px; margin: 14px 0 4px; }
+.admin .seite { width: min(1100px, 94vw); height: min(720px, 90vh); display: flex; flex-direction: column; overflow: hidden; }
+.admin .kopfzeile { padding: 14px 20px; background: #1b2430; color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.admin .koerper { flex: 1; display: flex; min-height: 0; }
+.admin .reiter { width: 210px; background: #f1f3f6; padding: 10px 0; flex: none; }
+.admin .reiter button {
+  display: block; width: 100%; text-align: left; padding: 10px 18px; font: inherit;
+  border: 0; border-left: 4px solid transparent; background: none; cursor: pointer; color: inherit;
+}
+.admin .reiter button.aktiv { background: #fff; border-left-color: #2b6cb0; font-weight: 600; }
+.admin .bereich { flex: 1; padding: 20px 26px; overflow: auto; touch-action: pan-y; }
+.admin .bereich h2 { margin-top: 0; }
+.admin table { border-collapse: collapse; width: 100%; }
+.admin td, .admin th { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e3e6ea; vertical-align: top; }
+.admin .zeile { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eef0f3; gap: 20px; }
+.admin .zeile output { display: inline-block; min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+.admin .fusszeile { padding: 12px 20px; border-top: 1px solid #e3e6ea; display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+.admin .fusszeile .status { flex: 1; color: #6b7685; }
+.admin button.knopf { padding: 8px 18px; font: inherit; border-radius: 6px; border: 1px solid #c5ccd6; background: #fff; cursor: pointer; }
+.admin button.knopf.primaer { background: #2b6cb0; color: #fff; border-color: #2b6cb0; }
+.admin button.knopf.gefahr { color: #c53030; border-color: #e5a5a5; }
+.admin .klein { color: #6b7685; font-size: 13px; }
+.admin .fehlertext { color: #c53030; min-height: 18px; font-size: 13px; }
+.admin .gut { color: #2f855a; }
+.admin code { background: #f1f3f6; padding: 1px 5px; border-radius: 4px; }
+.admin .farbpunkt { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; }

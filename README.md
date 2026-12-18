@@ -9,20 +9,28 @@ Alles läuft offline im Browser (Chrome-Kiosk-Modus) – ohne Lizenzkosten, ohne
 |---|---|---|
 | **Monopoly** für 2–4 Spieler, rundum am Tisch | `spiele/monopoly/` | spielbar, getestet |
 | **Schach** in 3D für 2 Spieler an den Längsseiten, mit Schachuhr (von Niko) | `spiele/schach/` | spielbar, offline |
-| **Tischkicker** für 1 gegen 1 oder 2 gegen 2, Rot unten gegen Blau oben (von Niko) | `spiele/kicker/` | spielbar, offline, Version 1.0.0 |
-| **Touch-Test** (wie viele Finger erkennt der Tisch?) | `werkzeuge/touchtest.html` | fertig |
+| **Tischkicker** für 1 gegen 1 oder 2 gegen 2, Rot unten gegen Blau oben (von Niko) | `spiele/kicker/` | spielbar, offline |
+| **Startoberfläche**: treibende Bälle, Ordner als Fenster, Menüknopf, Admin-Bereich | `start.html`, `start/` | erste Version 1.0.0 |
+| **Uhr · Timer** (läuft als Fenster auf der Startoberfläche) | `apps/uhr/` | 1.0.0 |
+| **Touch-Test** (wie viele Finger erkennt der Tisch?) | `werkzeuge/touchtest/` | fertig |
 
-Geplant: Startoberfläche, Whiteboard, Info-Anwendung → `docs/OFFENE-PUNKTE.md`.
+Die Versionsnummern aller Module stehen in der jeweiligen `modul.js` und im Admin-Bereich.
+Geplant: Whiteboard, Info-Anwendung → `docs/OFFENE-PUNKTE.md`.
 
 ## Schnellstart
 
-**Am eigenen PC ausprobieren:** `spiele/monopoly/monopoly.html` doppelklicken.
+**Am eigenen PC ausprobieren:** `start.html` im Hauptordner doppelklicken (Chrome oder Edge).
+Mit der Maus geht alles wie mit einem Finger; Drehen/Vergrößern mit zwei Fingern nur per Touch
+(mit der Maus: Ecke unten rechts am Fenster ziehen).
 
-**Auf dem Tisch (Vollbild, ohne Zugriff auf Windows):**
-```
-"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk "file:///C:/Spiele/SueperSuite/spiele/monopoly/monopoly.html" --user-data-dir="C:\Spiele\chrome-profil" --no-first-run --overscroll-history-navigation=0
-```
-Pfade anpassen. Beenden über den Knopf „Zurück zur Übersicht“ auf dem Startbildschirm.
+**Auf dem Tisch (Vollbild, ohne Zugriff auf Windows):** Einrichtung siehe `docs/KIOSK.md`.
+Startseite ist immer `file:///C:/Spiele/SueperSuite/start.html`.
+
+**Menü für alle:** einen der runden Knöpfe (unten links, oben rechts) zur Mitte ziehen →
+Ton, Lautstärke, Hilfe, in Apps „Schließen“ (zurück zur Startoberfläche).
+
+**Admin-Bereich:** Tastatur **Strg+Umschalt+A**, PIN (Standard `1234` – bitte unter
+„Sicherheit“ ändern). Versionen, Bälle ein-/ausblenden, Ruhezustand, Ton, Spielstände, Diagnose.
 
 ## Monopoly – Funktionen
 - Klassischer Look, Standard-Preise/-Mieten, Startgeld 1500 €, Beispiel-Straßennamen
@@ -38,8 +46,10 @@ Namen und Preise ändern: `spiele/monopoly/js/daten.js`.
 ```
 node tests/regeln_test.js
 node tests/logik_test.js
+node tests/start_logik_test.js
 python tests/ui_funktionstest.py
 python tests/ui_dauertest.py
+python tests/ui_start_test.py
 ```
 Siehe `tests/LIESMICH.md`.
 
@@ -47,7 +57,8 @@ Siehe `tests/LIESMICH.md`.
 - `docs/VERLAUF.md` – wie das Projekt entstanden ist (inkl. AppSuite-Versuche)
 - `docs/TISCH.md` – Hardware, Startbefehle, Erkenntnisse zum Tisch
 - `docs/KIOSK.md` – Tisch abschotten: Kiosk-Modus einrichten und verwalten
-- `docs/STARTOBERFLAECHE.md` – Konzept der Startoberfläche (Bälle, Ordner, Menüknopf, Admin-Bereich)
+- `docs/STARTOBERFLAECHE.md` – Startoberfläche: Konzept, Aufbau der Dateien, neues Modul einbinden
+- `docs/entwurf/` – abgenommener Design-Entwurf (Prototyp in einer Datei, nur zum Nachschlagen)
 - `docs/ENTSCHEIDUNGEN.md` – warum wir was so gemacht haben
 - `docs/OFFENE-PUNKTE.md` – Fahrplan, offene Fragen, nächste Schritte
 - `CLAUDE.md` – Arbeitsregeln für Claude Code

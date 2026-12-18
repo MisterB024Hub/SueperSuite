@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>SueperSuite</title>
+  <!--
+    Startoberfläche der SueperSuite – diese Seite startet der Kiosk.
+    Aufbau und Bedienung: docs/STARTOBERFLAECHE.md
+    Admin-Bereich: Tastatur Strg+Umschalt+A, dann PIN (Standard 1234 – bitte ändern).
+  -->
+  <link rel="stylesheet" href="gemeinsam/css/menueknopf.css">
+  <link rel="stylesheet" href="start/css/start.css">
+</head>
+<body>
+  <!-- Ebenen von hinten nach vorn: Bälle, Fenster, kurze Meldungen, Admin-Bereich.
+       Menüknopf und Rundmenü legt menueknopf.js selbst an (ganz vorne). -->
+  <div id="ebene-baelle"></div>
+  <div id="ebene-fenster"></div>
+  <div id="ebene-meldungen"></div>
+  <div id="admin" class="admin"></div>
+
+  <!-- Reihenfolge ist wichtig: zuerst die gemeinsamen Bausteine, dann die
+       Rechenteile ohne Anzeige, dann Anzeige und Steuerung. main.js lädt
+       danach die modul.js aller Module (siehe konfiguration.js). -->
+  <script src="gemeinsam/js/einstellungen.js"></script>
+  <script src="gemeinsam/js/basis.js"></script>
+  <script src="gemeinsam/js/menueknopf.js"></script>
+  <script src="start/js/konfiguration.js"></script>
+  <script src="start/js/physik.js"></script>
+  <script src="start/js/gesten.js"></script>
+  <script src="start/js/baelle.js"></script>
+  <script src="start/js/fenster.js"></script>
+  <script src="start/js/admin.js"></script>
+  <script src="start/js/main.js"></script>
+</body>
+</html>
