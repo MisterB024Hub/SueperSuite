@@ -199,3 +199,14 @@ Architektur und Qualität:
   (sonst Zoomen mit zwei Fingern), Speicher über `SUITE.speicher` (Präfix `suite.`).
 - Tests: Startoberfläche-Browsertest 48/48, eigener Test (Ball öffnen, Wort per Touch erraten,
   Speicher, Neuladen, keine Netzwerkanfragen) bei 3840×2160 und 1920×1080. Noch nicht am Tisch.
+
+## 17. Whiteboard = Malbrett (18.12.2026)
+- Niko bringt ein fertiges Malbrett mit (eine HTML-Datei). Es ersetzt den Platzhalter
+  „Whiteboard“: Der Ball heißt weiter so und öffnet direkt `apps/whiteboard/malbrett.html`
+  (Whiteboard 1.0.0, Startoberfläche 1.2.0).
+- Angepasst: Google Fonts entfernt (offline), Menüknopf, `touch-action: none`, Speicher
+  `suite.malbrett`, Vorschau-Reste entfernt, und – vom Nutzer gewählt – **mehrere Finger
+  gleichzeitig**: vorher verbanden sich zwei Finger zu einer Zickzack-Linie, jetzt hat jeder
+  Finger seinen eigenen Strich.
+- Bewusst offen gelassen: kleine Bedienleisten auf echtem 4K, Menüknöpfe über Bleistift und
+  „Neues Blatt“ (siehe OFFENE-PUNKTE).

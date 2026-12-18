@@ -59,7 +59,7 @@ Jede App legt in ihrer `modul.js` fest, wie sie sich öffnet (`oeffnen`):
 | Daily | Ordner | Tageswort (Spiele, die sich täglich ändern) |
 | Werkzeuge | Ordner | Touch-Test, Baustein-Test (für alle sichtbar – vom Nutzer so entschieden) |
 | Uhr · Timer | App (Fenster) | Uhrzeit mit Datum; Timer mit Schnellwahl, ±1 Min, Start/Pause, Piepen am Ende |
-| Whiteboard | Platzhalter | „kommt bald“ |
+| Whiteboard | App (Vollbild) | Malbrett: zeichnen und malen, mehrere Finger gleichzeitig |
 | Info | Platzhalter | „kommt bald“ |
 
 ## 6. Admin-Bereich (freigegeben)
