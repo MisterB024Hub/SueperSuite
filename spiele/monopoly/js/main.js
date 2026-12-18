@@ -1,12 +1,19 @@
 /* =====================================================================
    main.js – Startbildschirm, Sitzplatzwahl, Menü, Speichern, Zeitlimit
+   ---------------------------------------------------------------------
+   Gemeinsame Bausteine der Suite, die Monopoly benutzt (gemeinsam/js/):
+     SUITE.Sitzwahl  – jede Person tippt an ihrem Platz auf "Mitspielen",
+                       wählt Farbe und optional einen Namen (eigene Tastatur)
+     SUITE.Sitze     – die 6 Plätze am Tisch und ihre Drehwinkel (anzeige.js)
+     SUITE.Touch     – Antippen mit mehreren Fingern gleichzeitig (anzeige.js)
+     SUITE.Menueknopf – Ton, Hilfe, Schließen in den Ecken
    ===================================================================== */
 (function () {
   'use strict';
 
   const MONO = window.MONO;
   const D = MONO.DATEN, PH = MONO.PHASE;
-  const { esc, geldText, knopf, SITZE } = MONO.ui;
+  const { esc, geldText, knopf } = MONO.ui;
   const SCHLUESSEL = 'monopoly-spielstand-v1';
 
   const anzeige = new MONO.Anzeige();
@@ -16,7 +23,8 @@
   let endeGezeigt = false;
 
   // Einstellungen auf dem Startbildschirm
-  const wahl = { anzahl: 2, modus: 'normal', minuten: 45, freiParkenTopf: false, doppeltLos: false, versteigerung: true };
+  // (Die Spielerzahl ergibt sich aus der Sitzplatzwahl: 2 bis 6.)
+  const wahl = { modus: 'normal', minuten: 45, freiParkenTopf: false, doppeltLos: false, versteigerung: true };
 
   /* ============================ Speichern ============================ */
 
@@ -29,7 +37,12 @@
   function gespeichertesSpiel() {
     try {
       const text = localStorage.getItem(SCHLUESSEL);
-      return text ? MONO.Spiel.laden(text) : null;
+      if (!text) return null;
+      const g = MONO.Spiel.laden(text);
+      // Die Logik prüft den Spielstand; ob es die Sitzplätze wirklich gibt,
+      // weiß nur die Anzeige (gemeinsam/js/sitze.js).
+      if (!g.z.spieler.every(s => SUITE.Sitze.gibtEs(s.sitz))) throw new Error('unbekannter Sitzplatz');
+      return g;
     } catch (e) {
       try { localStorage.removeItem(SCHLUESSEL); } catch (e2) { /* egal */ }
       return null;
@@ -63,8 +76,6 @@
     fenster(`
       <h1>Neues Spiel</h1>
       ${gespeichert ? `<div class="wahl">${knopf('Gespeichertes Spiel fortsetzen', 'fortsetzen', null, 'aktiv')}</div>` : ''}
-      <h2>Anzahl Spieler</h2>
-      <div class="wahl">${[2, 3, 4].map(n => knopf(n + ' Spieler', 'setAnzahl', { n }, aktivKlasse(wahl.anzahl === n))).join('')}</div>
       <h2>Spielmodus</h2>
       <div class="wahl">${knopf('Normal (bis zum Bankrott)', 'setModus', { m: 'normal' }, aktivKlasse(wahl.modus === 'normal'))}${knopf('Mit Zeitlimit', 'setModus', { m: 'zeit' }, aktivKlasse(wahl.modus === 'zeit'))}</div>
       ${wahl.modus === 'zeit' ? `<div class="wahl" style="margin-top:1vh">${[30, 45, 60, 90].map(m => knopf(m + ' Min', 'setMinuten', { m }, aktivKlasse(wahl.minuten === m))).join('')}</div>
@@ -79,7 +90,7 @@
       </div>
       <div class="wahl startreihe">
         ${knopf('✕ Zurück zur Übersicht', 'schliessen', null, 'start zweit')}
-        ${knopf('Spiel starten', 'starten', null, 'start aktiv')}
+        ${knopf('Plätze wählen (' + MONO.SPIELER.min + '–' + MONO.SPIELER.max + ' Spieler)', 'starten', null, 'start aktiv')}
       </div>
     `);
   }
@@ -91,7 +102,6 @@
     SUITE.zurueckZurStart();
   };
 
-  h.setAnzahl = a => { wahl.anzahl = a.n; startZeigen(); };
   h.setModus = a => { wahl.modus = a.m; startZeigen(); };
   h.setMinuten = a => { wahl.minuten = a.m; startZeigen(); };
   h.setRegel = a => { if (a.r in wahl) wahl[a.r] = !wahl[a.r]; startZeigen(); };
@@ -105,77 +115,30 @@
     anzeige.meldung('alle', 'Spiel fortgesetzt. ' + g.z.spieler[g.z.aktiv].name + ' ist am Zug.');
   };
 
+  /* ========================= Sitzplatzwahl =========================
+     Gemeinsamer Baustein (gemeinsam/js/sitzwahl.js): An jedem der 6 Plätze
+     tippt man auf "Mitspielen", kann die Farbe wechseln und einen Namen
+     eingeben. "Los geht's" startet, sobald mindestens 2 dabei sind. */
   h.starten = () => {
-    if (wahl.anzahl === 2) {
-      beginnen([{ v: 0, sitz: 'unten' }, { v: 1, sitz: 'oben' }]);   // 2 Spieler: gegenüber
-    } else {
-      fensterZu();
-      platzwahlStarten();
-    }
-  };
-
-  /* ========================= Sitzplatzwahl ========================= */
-
-  const platzEl = {};
-  SITZE.forEach(s => {
-    const el = document.createElement('div');
-    el.className = 'platzwahl';
-    el.dataset.sitz = s;
-    el.dataset.aktion = 'platz';
-    el.dataset.args = 'sitz=' + s;
-    el.dataset.key = 'platz|sitz=' + s;
-    document.body.appendChild(el);
-    platzEl[s] = el;
-  });
-  const platzHinweis = document.createElement('div');
-  platzHinweis.className = 'platz-hinweis';
-  document.body.appendChild(platzHinweis);
-  let platz = null;   // { zuordnung: [{ v, sitz }] }
-
-  function platzwahlStarten() {
-    platz = { zuordnung: [] };
-    platzwahlZeigen();
-  }
-  function platzwahlZeigen() {
-    const n = platz.zuordnung.length;
-    const naechster = D.spielerVorlagen[n];
-    SITZE.forEach(s => {
-      const el = platzEl[s];
-      const belegt = platz.zuordnung.find(z => z.sitz === s);
-      el.classList.add('offen');
-      el.classList.toggle('belegt', !!belegt);
-      el.style.setProperty('--sf', belegt ? D.spielerVorlagen[belegt.v].farbe : 'transparent');
-      el.innerHTML = `<span>${belegt ? esc(D.spielerVorlagen[belegt.v].name) : esc(naechster.name) + ':<br>hier sitzen'}</span>`;
+    fensterZu();
+    SUITE.Sitzwahl.starten({
+      titel: 'Monopoly – wer spielt mit?',
+      min: MONO.SPIELER.min,
+      max: MONO.SPIELER.max,
+      farben: D.spielerVorlagen,
+      namen: true,
+      nameMax: 12,
+      beiFertig: spieler => beginnen(spieler),
+      beiAbbruch: () => startZeigen()
     });
-    platzHinweis.innerHTML = `<div style="color:${naechster.farbe}">${esc(naechster.name)}</div>tippt auf die eigene Tischseite
-      <div style="margin-top:2vh">${knopf('Zurück', 'platzZurueck', null, 'zweit')}</div>`;
-    platzHinweis.classList.add('offen');
-  }
-  function platzwahlEnde() {
-    SITZE.forEach(s => platzEl[s].classList.remove('offen'));
-    platzHinweis.classList.remove('offen');
-  }
-  h.platz = a => {
-    if (!platz || platz.zuordnung.some(z => z.sitz === a.sitz)) return;
-    platz.zuordnung.push({ v: platz.zuordnung.length, sitz: a.sitz });
-    MONO.Ton.spielen('kauf');
-    if (platz.zuordnung.length === wahl.anzahl) {
-      const z = platz.zuordnung;
-      platz = null;
-      platzwahlEnde();
-      beginnen(z);
-    } else platzwahlZeigen();
   };
-  h.platzZurueck = () => { platz = null; platzwahlEnde(); startZeigen(); };
 
   /* ============================ Spielstart ============================ */
 
-  function beginnen(zuordnung) {
-    // Zugreihenfolge im Uhrzeigersinn um den Tisch, beginnend bei Rot
-    const start = SITZE.indexOf(zuordnung[0].sitz);
-    const sortiert = zuordnung.slice().sort((a, b) =>
-      ((SITZE.indexOf(a.sitz) - start + 4) % 4) - ((SITZE.indexOf(b.sitz) - start + 4) % 4));
-    const teilnehmer = sortiert.map(z => Object.assign({}, D.spielerVorlagen[z.v], { sitz: z.sitz }));
+  /* spieler = Ergebnis der Sitzplatzwahl: schon im Uhrzeigersinn sortiert,
+     wer zuerst "Mitspielen" getippt hat, beginnt. */
+  function beginnen(spieler) {
+    const teilnehmer = spieler.map(sp => ({ id: sp.id, name: sp.name, farbe: sp.farbe, sitz: sp.sitz }));
     const neu = MONO.Spiel.neu({
       freiParkenTopf: wahl.freiParkenTopf,
       doppeltLos: wahl.doppeltLos,

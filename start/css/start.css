@@ -89,16 +89,7 @@ html, body {
 }
 .platzhalter b { font-size: 3.2vmin; color: #1b2430; }
 
-/* ------------------------------ Meldungen ------------------------------ */
-/* Kurze Meldung, zur nächsten Tischkante gedreht (Position setzt main.js) */
-.meldung {
-  position: absolute; left: 0; top: 0;
-  background: rgba(0,0,0,.82); color: #fff; padding: 1.4vmin 2.6vmin; border-radius: 3vmin;
-  font-size: 2.2vmin; max-width: 60vmin; text-align: center;
-  z-index: 90000; pointer-events: none;
-  opacity: 0; transition: opacity .25s;
-}
-.meldung.zeigen { opacity: 1; }
+/* Kurze Meldungen: gemeinsamer Baustein, Aussehen in gemeinsam/css/bausteine.css */
 
 /* ------------------------------ Admin-Bereich ------------------------------ */
 /* Bewusst nüchtern, nicht gedreht, normale Pixelgrößen (Maus + Tastatur). */

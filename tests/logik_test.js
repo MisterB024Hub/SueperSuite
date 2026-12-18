@@ -76,7 +76,7 @@ const statistik = { spiele: 0, aktionen: 0, beendet: 0, bankrotte: 0, versteiger
 
 function eineRunde(seed, einst, spielerZahl) {
   const r = rng(seed);
-  const teilnehmer = D.spielerVorlagen.slice(0, spielerZahl).map((v, k) => ({ id: v.id, name: v.name, farbe: v.farbe, sitz: ['unten', 'oben', 'links', 'rechts'][k] }));
+  const teilnehmer = D.spielerVorlagen.slice(0, spielerZahl).map((v, k) => ({ id: v.id, name: v.name, farbe: v.farbe, sitz: ['unten-rechts', 'unten-links', 'links', 'oben-links', 'oben-rechts', 'rechts'][k] }));
   let sp = Spiel.neu(einst, teilnehmer, r);
   statistik.spiele++;
   for (let schritt = 0; schritt < 6000; schritt++) {
@@ -171,7 +171,7 @@ const varianten = [
   { freiParkenTopf: false, doppeltLos: true, versteigerung: false, zeitlimitMin: 0 }
 ];
 for (let n = 0; n < 1500; n++) {
-  eineRunde(seed++, varianten[n % 4], 2 + (n % 3));
+  eineRunde(seed++, varianten[n % 4], 2 + (n % 5));   // 2 bis 6 Spieler
   if (fehlerAnzahl > 30) break;
 }
 console.log(JSON.stringify(statistik));

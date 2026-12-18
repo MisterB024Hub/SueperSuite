@@ -55,16 +55,17 @@ async def main():
         page.on('pageerror', lambda e: melde('PAGEERROR: ' + str(e)))
         await page.goto(URL); await page.wait_for_timeout(300)
         stat = {'klicks': 0, 'beendet': 0, 'aktionen': {}}
-        for nr, anzahl in enumerate([2, 3, 4, 2, 4, 3]):
+        for nr, anzahl in enumerate([2, 3, 6, 2, 5, 4]):
             await page.evaluate("MONO.debug.anzeige.handler.neuJa()"); await page.wait_for_timeout(150)
-            await page.click(f'text={anzahl} Spieler')
             if nr == 3: await page.click('text=Mit Zeitlimit'); await page.click('text=30 Min')
             if nr in (1, 4): await page.click('text=Frei-Parken-Topf'); await page.click('text=Doppeltes Geld auf Los')
             if nr == 5: await page.click('text=Versteigerung')
-            await page.click('text=Spiel starten'); await page.wait_for_timeout(150)
-            if anzahl > 2:
-                for s in random.sample(['unten', 'links', 'oben', 'rechts'], anzahl):
-                    await page.click(f'.platzwahl[data-sitz="{s}"]'); await page.wait_for_timeout(40)
+            # Sitzplatzwahl: zufällige Plätze von den 6 möglichen
+            await page.click('text=Plätze wählen'); await page.wait_for_timeout(150)
+            sitze = random.sample(['unten-rechts', 'unten-links', 'links', 'oben-links', 'oben-rechts', 'rechts'], anzahl)
+            for s in sitze:
+                await page.click(f'.su-sw-platz[data-sitz="{s}"] [data-a="mit"]'); await page.wait_for_timeout(30)
+            await page.click(f'.su-sw-platz[data-sitz="{sitze[0]}"] [data-a="los"]'); await page.wait_for_timeout(150)
             # Wenig Startgeld, damit Partien schneller enden
             await page.evaluate("() => { MONO.debug.spiel.z.spieler.forEach(s => s.geld = 600); MONO.debug.anzeige.render(); }")
             for schritt in range(900):

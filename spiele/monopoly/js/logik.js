@@ -28,7 +28,9 @@
   /* ---------- Konstanten ---------- */
   const BANK = -1;            // "Empfänger" Bank
   const ANZAHL_FELDER = D.felder.length;
-  const VERSION = 1;          // Version des Spielstands (für das Speichern)
+  const MIN_SPIELER = 2, MAX_SPIELER = 6;
+  const VERSION = 2;          // Version des Spielstands (für das Speichern)
+                              // 2 (18.12.2026): bis 6 Spieler, neue Sitzplatz-Namen
 
   const PHASE = Object.freeze({
     WUERFELN: 'wuerfeln',           // aktiver Spieler muss würfeln
@@ -113,10 +115,14 @@
 
     /* ---------- Neues Spiel ----------
        einst:       { freiParkenTopf, doppeltLos, versteigerung, zeitlimitMin }
-       teilnehmer:  [{ id, name, farbe, sitz }]  (2 bis 4) */
+       teilnehmer:  [{ id, name, farbe, sitz }]  (2 bis 6)
+       sitz = Sitzplatz am Tisch (z. B. 'oben-links'); jeder Platz nur einmal.
+       Welche Plätze es gibt, weiß die Logik nicht – das ist Sache der Anzeige. */
     static neu(einst, teilnehmer, zufall) {
-      if (!Array.isArray(teilnehmer) || teilnehmer.length < 2 || teilnehmer.length > 4)
-        throw new Error('Es werden 2 bis 4 Spieler benötigt.');
+      if (!Array.isArray(teilnehmer) || teilnehmer.length < MIN_SPIELER || teilnehmer.length > MAX_SPIELER)
+        throw new Error('Es werden ' + MIN_SPIELER + ' bis ' + MAX_SPIELER + ' Spieler benötigt.');
+      const fehler = Spiel._pruefeTeilnehmer(teilnehmer);
+      if (fehler) throw new Error(fehler);
       const zf = zufall || standardZufall;
       const zeit = Number(einst && einst.zeitlimitMin) || 0;
       const z = {
@@ -171,7 +177,9 @@
     static _pruefeZustand(z) {
       if (!z || typeof z !== 'object') return 'kein Objekt';
       if (z.version !== VERSION) return 'falsche Version';
-      if (!Array.isArray(z.spieler) || z.spieler.length < 2 || z.spieler.length > 4) return 'Spieler';
+      if (!Array.isArray(z.spieler) || z.spieler.length < MIN_SPIELER || z.spieler.length > MAX_SPIELER) return 'Spieler';
+      const tf = Spiel._pruefeTeilnehmer(z.spieler);
+      if (tf) return tf;
       if (!Array.isArray(z.besitz) || z.besitz.length !== ANZAHL_FELDER) return 'Besitz';
       if (!Object.values(PHASE).includes(z.phase)) return 'Phase';
       if (!istGanzzahl(z.aktiv) || z.aktiv >= z.spieler.length) return 'aktiver Spieler';
@@ -186,6 +194,20 @@
       }
       if (!z.stapel || !Array.isArray(z.stapel.ereignis) || !Array.isArray(z.stapel.gemeinschaft)) return 'Kartenstapel';
       if (!Array.isArray(z.schulden)) return 'Schulden';
+      return null;
+    }
+
+    /* Name, Farbe und Sitz jedes Spielers prüfen. Die Farbe landet später
+       in einem style-Attribut – deshalb nur echte Farbcodes wie #1d4ed8.
+       Liefert einen Fehlertext oder null. */
+    static _pruefeTeilnehmer(liste) {
+      const sitze = new Set();
+      for (const t of liste) {
+        if (!t || typeof t.name !== 'string' || !t.name.trim() || t.name.length > 30) return 'Spielername';
+        if (typeof t.farbe !== 'string' || !/^#[0-9a-f]{6}$/i.test(t.farbe)) return 'Spielerfarbe';
+        if (typeof t.sitz !== 'string' || !/^[a-z-]{1,20}$/.test(t.sitz) || sitze.has(t.sitz)) return 'Sitzplatz';
+        sitze.add(t.sitz);
+      }
       return null;
     }
 
@@ -931,5 +953,6 @@
   MONO.Spiel = Spiel;
   MONO.PHASE = PHASE;
   MONO.BANK = BANK;
+  MONO.SPIELER = { min: MIN_SPIELER, max: MAX_SPIELER };
   MONO.hilfe = { istKaufbar, hypothekWert, abloeseBetrag, zinsBetrag, GRUPPEN, BAHNHOEFE, WERKE, IDX_GEFAENGNIS };
 })();

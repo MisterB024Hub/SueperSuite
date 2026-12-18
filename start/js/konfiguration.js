@@ -38,6 +38,7 @@
       'spiele/schach',
       'spiele/kicker',
       'werkzeuge/touchtest',
+      'werkzeuge/bausteintest',
       'apps/uhr'
     ],
 
@@ -45,7 +46,7 @@
       { id: 'spiele', name: 'Spiele', farbe: '#d62828', symbol: SYMBOLE.spiele,
         ordner: ['monopoly', 'schach', 'kicker'] },
       { id: 'werkzeuge', name: 'Werkzeuge', farbe: '#4a5568', symbol: SYMBOLE.werkzeuge,
-        ordner: ['touchtest'] },
+        ordner: ['touchtest', 'bausteintest'] },
       { id: 'uhr', app: 'uhr' },
       { id: 'whiteboard', name: 'Whiteboard', farbe: '#1d4ed8', symbol: SYMBOLE.whiteboard,
         platzhalter: 'Hier entsteht ein Whiteboard: mit mehreren Fingern gleichzeitig zeichnen und schreiben.' },

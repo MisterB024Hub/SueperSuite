@@ -50,7 +50,9 @@ MONO.DATEN = {
     { id: 'rot',  name: 'Rot',  farbe: '#d62828' },
     { id: 'blau', name: 'Blau', farbe: '#1d4ed8' },
     { id: 'gruen',name: 'Grün', farbe: '#15803d' },
-    { id: 'gelb', name: 'Gelb', farbe: '#eab308' }
+    { id: 'gelb', name: 'Gelb', farbe: '#eab308' },
+    { id: 'lila', name: 'Lila', farbe: '#7e22ce' },
+    { id: 'tuerkis', name: 'Türkis', farbe: '#0891b2' }
   ],
 
   /* ---------- Die 40 Felder ---------- */
