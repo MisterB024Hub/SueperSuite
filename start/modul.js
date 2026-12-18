@@ -11,11 +11,12 @@
      1.0.1  2026-12-18  nutzt die gemeinsamen Bausteine Gesten und Meldung
                         (gemeinsam/js/), Baustein-Test im Ordner Werkzeuge
      1.1.0  2026-12-18  neuer Ball „Daily“ für tägliche Spiele (Tageswort)
+     1.2.0  2026-12-18  Ball „Whiteboard“ öffnet jetzt die App Malbrett (statt Platzhalter)
    ===================================================================== */
 SUITE.modulAnmelden({
   id: 'start',
   name: 'Startoberfläche',
-  version: '1.1.0',
+  version: '1.2.0',
   datum: '2026-12-18',
   art: 'Startbildschirm mit Bällen, Ordnern und Admin-Bereich',
   hilfe: 'Ball antippen: öffnet ihn. Ball wegwischen: schießt ihn an. ' +

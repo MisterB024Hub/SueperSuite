@@ -113,7 +113,7 @@ async def main():
         await page.goto(START)
         await bereit(page)
         module = await page.evaluate("Object.keys(SUITE.module).sort().join(',')")
-        pruefe('1) Alle Module angemeldet', module == 'bausteintest,gemeinsam,kicker,monopoly,schach,start,tageswort,touchtest,uhr', module)
+        pruefe('1) Alle Module angemeldet', module == 'bausteintest,gemeinsam,kicker,monopoly,schach,start,tageswort,touchtest,uhr,whiteboard', module)
         baelle = await page.evaluate("SUITE.Start.Baelle.alle.map(b => b.daten.id).join(',')")
         pruefe('1) Alle Bälle da', baelle == 'spiele,daily,werkzeuge,uhr,whiteboard,info', baelle)
         pruefe('1) Keine Fehler im Protokoll', await page.evaluate("SUITE.fehlerListe().length") == 0,
@@ -222,7 +222,7 @@ async def main():
         await page.fill('#admin-pin', '1234'); await page.click('#admin-pin-ok')
         zeilen = await page.evaluate("[...document.querySelectorAll('#admin-bereich tr')].slice(1).map(z => z.cells[0].textContent.trim() + ' ' + z.cells[1].textContent.trim())")
         alle_version = all(z.split(' ')[-1].count('.') == 2 for z in zeilen)
-        pruefe('7) Versionen: 9 Module mit Versionsnummer', len(zeilen) == 9 and alle_version, '; '.join(zeilen))
+        pruefe('7) Versionen: 10 Module mit Versionsnummer', len(zeilen) == 10 and alle_version, '; '.join(zeilen))
         await page.screenshot(path=str(BILDER / 'start-admin-versionen.png'))
         await page.click('[data-reiter="Bälle"]')
         await page.uncheck('[data-ball="info"]')
@@ -267,6 +267,7 @@ async def main():
         # ---------------------------------------------------------------- 9
         for modul, datei, soll in [('schach', 'spiele/schach/schach.html', '1.1.0'), ('kicker', 'spiele/kicker/kicker.html', '1.1.0'),
                                    ('tageswort', 'spiele/tageswort/tageswort.html', '1.1.0'),
+                                   ('whiteboard', 'apps/whiteboard/malbrett.html', '1.0.0'),
                                    ('touchtest', 'werkzeuge/touchtest/touchtest.html', '1.1.0'),
                                    ('bausteintest', 'werkzeuge/bausteintest/bausteintest.html', '1.0.0')]:
             await page.evaluate(f"SUITE.appStarten(SUITE.module.{modul})")
@@ -277,7 +278,7 @@ async def main():
             version = await page.evaluate(f"SUITE.module.{modul} && SUITE.module.{modul}.version")
             await menue_oeffnen(page, f)
             await menue_punkt(page, f, 'schliessen')
-            if modul not in ('touchtest', 'bausteintest', 'tageswort'):
+            if modul not in ('touchtest', 'bausteintest', 'tageswort', 'whiteboard'):
                 frage = await page.evaluate("document.querySelector('.sm-ebene [data-p=\"schliessen\"]').textContent")
                 pruefe(f'9) {modul}: Schließen fragt nach', frage.strip() == 'Sicher?', frage)
                 await menue_punkt(page, f, 'schliessen')

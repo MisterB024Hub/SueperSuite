@@ -119,7 +119,13 @@ Fragen 1–9, 11, 13 → ENTSCHEIDUNGEN Nr. 11, 16, 19–28. Noch offen, aber er
 - [ ] Bildschirmtastatur später evtl. mit @ und Sonderzeichen (Nutzer: „erstmal kein @“).
 - [x] **Tischkicker** von Niko aufgenommen (17.12.): `spiele/kicker/kicker.html`, Version 1.0.0.
       Canvas, Multitouch (jeder Finger steuert eine Stange), ohne Bibliotheken, läuft offline.
-- [ ] **Whiteboard** (Canvas, mehrere Finger gleichzeitig zeichnen).
+- [x] **Whiteboard** 1.0.0 (18.12.): Malbrett (`apps/whiteboard/malbrett.html`), der Ball
+      „Whiteboard“ öffnet es direkt. Mehrere Finger zeichnen gleichzeitig, läuft offline.
+- [ ] Malbrett, bewusst noch nicht geändert (Nutzer: erst nur Mehrfinger): Bedienleisten sind in
+      Pixeln gebaut → auf echtem 4K sehr klein; die Menüknöpfe der Suite liegen auf dem Bleistift
+      (unten links) und auf „Neues Blatt“ (oben rechts). Am Tisch ansehen und entscheiden.
+- [ ] Malbrett: „Kopieren“ (Zwischenablage) und die eigene Farbe (Windows-Farbdialog) im
+      Kiosk prüfen; Knöpfe reagieren auf `click`, nicht `pointerdown`.
 - [x] **Ball „Daily“** (18.12.) mit Nikos **Tageswort** 1.0.0 (`spiele/tageswort/`): tägliches
       Worträtsel, offline. Startoberfläche 1.1.0.
 - [x] Tageswort 1.1.0 (18.12.): Knopf „Zur Tischübersicht“ (Haus) links in der Kopfzeile –
