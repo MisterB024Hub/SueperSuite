@@ -13,6 +13,7 @@
     2. touch-action: none statt manipulation (Projektregel: sonst lässt sich
        auf dem Tisch mit zwei Fingern die ganze Seite heranzoomen)
     3. Speicher über SUITE.speicher → Schlüssel beginnen mit "suite."
+    4. Knopf "Zur Tischübersicht" (Haus) links in der Kopfzeile (ab 1.1.0)
 -->
 <link rel="stylesheet" href="../../gemeinsam/css/menueknopf.css">
 <script src="../../gemeinsam/js/einstellungen.js"></script>
@@ -40,6 +41,9 @@
     border-radius:1.4vmin;width:8vmin;height:8vmin;display:flex;align-items:center;justify-content:center;cursor:pointer}
   .hbtn:active{background:var(--border)}
   .hgroup{display:flex;gap:1.2vmin}
+  /* Haus-Symbol im Knopf "Zur Tischübersicht": SVG statt Schriftzeichen, damit es
+     auf jedem Rechner gleich aussieht. currentColor = Textfarbe des Knopfs (weiß). */
+  .hbtn svg{width:4.4vmin;height:4.4vmin}
 
   main{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0;padding:1.5vmin 0}
   #board{display:grid;grid-template-rows:repeat(6,1fr);gap:1vmin;height:100%;max-height:58vmin;aspect-ratio:5/6}
@@ -102,6 +106,12 @@
 <div id="app">
   <header>
     <div class="hgroup">
+      <!-- Zurück zur Startoberfläche (Tischübersicht mit den Bällen) -->
+      <button class="hbtn" id="btnHome" aria-label="Zur Tischübersicht">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor"
+          stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v10h4.5v-6h3v6H18V10"
+          fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>
+      </button>
       <button class="hbtn" id="btnHelp" aria-label="Anleitung">?</button>
       <button class="hbtn" id="btnStats" aria-label="Statistik">▦</button>
     </div>
@@ -130,6 +140,7 @@
     <div class="ex"><div class="tile">K</div><div class="tile">U</div><div class="tile">G</div><div class="tile absent">E</div><div class="tile">L</div></div>
     <p class="muted"><b>E</b> kommt im Wort nicht vor.</p>
     <p>Ä, Ö und Ü zählen als eigene Buchstaben. Jeden Tag um Mitternacht gibt es ein neues Wort.</p>
+    <p class="muted">Das Haus oben links führt zurück zur Tischübersicht.</p>
     <button class="btn" data-close>Los geht's</button>
   </div></div>
   <div class="overlay" id="ovConfirm"><div class="card">
@@ -397,6 +408,12 @@ function resetRound(){
   save(); buildBoard(); render(); toast('Neue Runde – gleiches Tageswort');
 }
 
+/* Haus-Knopf: zurück zur Tischübersicht. SUITE.zurueckZurStart() kommt aus
+   gemeinsam/js/basis.js und kennt den richtigen Weg zurück (auch, wenn das Spiel
+   nicht über die Startoberfläche geöffnet wurde). Keine Nachfrage nötig: Die Runde
+   ist bereits gespeichert und ist beim nächsten Öffnen wieder da.
+   Ausgelöst wird beim Loslassen (pointerup) – wie in der Projektregel für Touch. */
+$('#btnHome').addEventListener('pointerup', () => SUITE.zurueckZurStart());
 $('#btnHelp').addEventListener('click', () => openOv('#ovHelp'));
 $('#btnStats').addEventListener('click', showResult);
 $('#btnRotate').addEventListener('click', () => {

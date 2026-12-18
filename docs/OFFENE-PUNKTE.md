@@ -122,6 +122,8 @@ Fragen 1–9, 11, 13 → ENTSCHEIDUNGEN Nr. 11, 16, 19–28. Noch offen, aber er
 - [ ] **Whiteboard** (Canvas, mehrere Finger gleichzeitig zeichnen).
 - [x] **Ball „Daily“** (18.12.) mit Nikos **Tageswort** 1.0.0 (`spiele/tageswort/`): tägliches
       Worträtsel, offline. Startoberfläche 1.1.0.
+- [x] Tageswort 1.1.0 (18.12.): Knopf „Zur Tischübersicht“ (Haus) links in der Kopfzeile –
+      ohne den Menüknopf zur Mitte ziehen zu müssen.
 - [ ] Tageswort am Tisch prüfen: Größe von Tastatur und Kopfzeile in echtem 4K (Breiten sind
       teils in px begrenzt: Kopfzeile 1100 px, Tastatur 1200 px), Bedienung von der Gegenseite (⟲).
 - [ ] Tageswort, Kleinigkeiten (nur mit Niko): Knöpfe reagieren auf `click` statt `pointerdown`;

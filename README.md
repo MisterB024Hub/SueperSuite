@@ -10,7 +10,7 @@ Alles läuft offline im Browser (Chrome-Kiosk-Modus) – ohne Lizenzkosten, ohne
 | **Monopoly** für 2–6 Spieler, rundum am Tisch, mit Sitzwahl und Namen | `spiele/monopoly/` | 2.0.0, spielbar, getestet |
 | **Schach** in 3D für 2 Spieler an den Längsseiten, mit Schachuhr (von Niko) | `spiele/schach/` | spielbar, offline |
 | **Tischkicker** für 1 gegen 1 oder 2 gegen 2, Rot unten gegen Blau oben (von Niko) | `spiele/kicker/` | spielbar, offline |
-| **Tageswort**: tägliches Worträtsel, liegt im Ball „Daily“ (von Niko) | `spiele/tageswort/` | 1.0.0, offline |
+| **Tageswort**: tägliches Worträtsel, liegt im Ball „Daily“ (von Niko) | `spiele/tageswort/` | 1.1.0, offline |
 | **Startoberfläche**: treibende Bälle, Ordner als Fenster, Menüknopf, Admin-Bereich | `start.html`, `start/` | 1.1.0 |
 | **Gemeinsame Bausteine**: Touch, Bildschirmtastatur, gedrehte Meldungen/Fragen, Sitzwahl (6 Plätze), Menüknopf | `gemeinsam/` | 1.1.0 |
 | **Uhr · Timer** (läuft als Fenster auf der Startoberfläche) | `apps/uhr/` | 1.0.0 |
