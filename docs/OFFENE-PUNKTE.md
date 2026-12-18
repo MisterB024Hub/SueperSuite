@@ -109,7 +109,11 @@ Fragen 1–9, 11, 13 → ENTSCHEIDUNGEN Nr. 11, 16, 19–28. Noch offen, aber er
 ## Weitere Anwendungen
 - [x] **Uhr · Timer** 1.0.0 (17.12.): Fenster auf der Startoberfläche, maximierbar.
 - [ ] Uhr · Timer: optional Stoppuhr, mehrere Timer, eigener Signalton wählbar.
-- [ ] **Bildschirmtastatur** als gemeinsamer Baustein (zum Spieler gedreht).
+- [ ] **Grundgerüst Teil 2** **[in Arbeit: MisterB024Hub]** – gemeinsame Bausteine
+      Bildschirmtastatur (zum Spieler gedreht), Touch-Auswertung, Meldungen/Ja-Nein-Fragen,
+      Sitzplatzwahl (6 Plätze: lange Seiten je 2, kurze je 1); Monopoly darauf umgebaut
+      (2–6 Spieler); Baustein-Test im Ordner Werkzeuge. Betrifft `gemeinsam/`, `start/`,
+      `spiele/monopoly/`, `werkzeuge/`.
 - [x] **Tischkicker** von Niko aufgenommen (17.12.): `spiele/kicker/kicker.html`, Version 1.0.0.
       Canvas, Multitouch (jeder Finger steuert eine Stange), ohne Bibliotheken, läuft offline.
 - [ ] **Whiteboard** (Canvas, mehrere Finger gleichzeitig zeichnen).
