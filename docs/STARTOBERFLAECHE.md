@@ -56,6 +56,7 @@ Jede App legt in ihrer `modul.js` fest, wie sie sich öffnet (`oeffnen`):
 | Ball | Art | Inhalt |
 |---|---|---|
 | Spiele | Ordner | Monopoly, Schach, Tischkicker |
+| Daily | Ordner | Tageswort (Spiele, die sich täglich ändern) |
 | Werkzeuge | Ordner | Touch-Test, Baustein-Test (für alle sichtbar – vom Nutzer so entschieden) |
 | Uhr · Timer | App (Fenster) | Uhrzeit mit Datum; Timer mit Schnellwahl, ±1 Min, Start/Pause, Piepen am Ende |
 | Whiteboard | Platzhalter | „kommt bald“ |

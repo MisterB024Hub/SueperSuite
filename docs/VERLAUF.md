@@ -187,3 +187,15 @@ Architektur und Qualität:
 - Tests: 61 Regeltests, 1500 Zufallspartien mit 2–6 Spielern, 148 Logikprüfungen der
   Startoberfläche/Bausteine, Browsertests (Monopoly 5, Startoberfläche 47) alle bestanden.
   Noch nicht auf dem echten Tisch getestet.
+
+## 16. Ball „Daily“ und Tageswort (18.12.2026)
+- Wunsch: eine Kugel mit Spielen, die sich täglich ändern. Zuerst geprüft: Online-Rätsel
+  (spelltower.org, wordleplay.com) abgeschottet im iframe + Browser-Richtlinie. Technisch
+  machbar, aber rechtlich nicht sauber (kein Betreiber bzw. Einbett-Verbot in den
+  Nutzungsbedingungen) → zurückgestellt (ENTSCHEIDUNGEN Nr. 34).
+- Stattdessen bringt Niko ein eigenes Spiel mit: **Tageswort** (eine HTML-Datei, offline).
+  Aufgenommen als `spiele/tageswort/` 1.0.0 im neuen Ball „Daily“ (Startoberfläche 1.1.0).
+  Änderungen gegenüber dem Original: Menüknopf/gemeinsame Bausteine, `touch-action: none`
+  (sonst Zoomen mit zwei Fingern), Speicher über `SUITE.speicher` (Präfix `suite.`).
+- Tests: Startoberfläche-Browsertest 48/48, eigener Test (Ball öffnen, Wort per Touch erraten,
+  Speicher, Neuladen, keine Netzwerkanfragen) bei 3840×2160 und 1920×1080. Noch nicht am Tisch.

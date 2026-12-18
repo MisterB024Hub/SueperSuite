@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Tageswort</title>
+<!--
+  Tageswort – tägliches Worträtsel (von Niko), Modul "tageswort"
+  Version und Verlauf: modul.js im selben Ordner.
+
+  Änderungen beim Einbinden in die Suite (sonst Nikos Original):
+    1. Gemeinsame Bausteine + Menüknopf eingebunden (hier und am Dateiende)
+    2. touch-action: none statt manipulation (Projektregel: sonst lässt sich
+       auf dem Tisch mit zwei Fingern die ganze Seite heranzoomen)
+    3. Speicher über SUITE.speicher → Schlüssel beginnen mit "suite."
+-->
+<link rel="stylesheet" href="../../gemeinsam/css/menueknopf.css">
+<script src="../../gemeinsam/js/einstellungen.js"></script>
+<script src="../../gemeinsam/js/basis.js"></script>
+<script src="../../gemeinsam/js/menueknopf.js"></script>
+<script src="modul.js"></script>
+<style>
+  :root{
+    --bg:#3a4354; --fg:#ffffff; --muted:#c3cad6; --tile:#4b5569; --border:#6a7489;
+    --filled:#9aa4b8; --correct:#4cb85c; --present:#e6b83a; --absent:#5d6678; --key:#8590a5;
+    --emboss:0 .12em 0 rgba(0,0,0,.28), 0 .2em .25em rgba(0,0,0,.35), 0 -.03em 0 rgba(255,255,255,.35);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 30%,#4c5770 0%,var(--bg) 70%);color:var(--fg);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;transition:transform .6s ease}
+  #app.rot180{transform:rotate(180deg)}
+
+  header{width:100%;max-width:min(96vw,1100px);display:flex;align-items:center;justify-content:space-between;
+    padding:1.4vmin 2vmin;border-bottom:1px solid var(--border);gap:2vmin}
+  .title{text-align:center;flex:1}
+  h1{margin:0;font-size:4.4vmin;letter-spacing:.1em;text-shadow:var(--emboss)}
+  .sub{color:var(--muted);font-size:2vmin;margin-top:.3vmin}
+  .hbtn{font:inherit;font-size:3vmin;line-height:1;background:var(--tile);color:var(--fg);border:1px solid var(--border);
+    border-radius:1.4vmin;width:8vmin;height:8vmin;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .hbtn:active{background:var(--border)}
+  .hgroup{display:flex;gap:1.2vmin}
+
+  main{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0;padding:1.5vmin 0}
+  #board{display:grid;grid-template-rows:repeat(6,1fr);gap:1vmin;height:100%;max-height:58vmin;aspect-ratio:5/6}
+  .row{display:grid;grid-template-columns:repeat(5,1fr);gap:1vmin}
+  .tile{border:.4vmin solid var(--border);border-radius:1.1vmin;background:var(--tile);display:flex;align-items:center;
+    justify-content:center;font-size:5.4vmin;font-weight:900;text-shadow:var(--emboss);
+    box-shadow:inset 0 .5vmin .8vmin rgba(0,0,0,.25)}
+  .tile.filled{border-color:var(--filled);animation:pop .12s ease;
+    background:linear-gradient(180deg,#5a6479,#4b5569)}
+  .tile.correct,.tile.present,.tile.absent{
+    box-shadow:inset 0 .4vmin 0 rgba(255,255,255,.3), inset 0 -.6vmin 0 rgba(0,0,0,.22), 0 .6vmin 1vmin rgba(0,0,0,.3)}
+  .tile.correct{background:linear-gradient(180deg,#5fcf70,var(--correct));border-color:#3a9a48}
+  .tile.present{background:linear-gradient(180deg,#f4cb55,var(--present));border-color:#c49a25}
+  .tile.absent{background:linear-gradient(180deg,#6b7488,var(--absent));border-color:#4f5869}
+  .tile.flip{animation:flip .5s ease}
+  .tile.win{animation:bounce .5s ease}
+  .row.shake{animation:shake .45s}
+  @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.1)}100%{transform:scale(1)}}
+  @keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+  @keyframes bounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-30%)}70%{transform:translateY(5%)}}
+  @keyframes shake{10%,90%{transform:translateX(-1%)}20%,80%{transform:translateX(2%)}30%,50%,70%{transform:translateX(-3%)}40%,60%{transform:translateX(3%)}}
+
+  #keyboard{width:100%;max-width:min(98vw,1200px);padding:0 1vmin 2.2vmin;display:flex;flex-direction:column;gap:1vmin}
+  .krow{display:flex;gap:.9vmin;justify-content:center}
+  .key{flex:1;max-width:9vmin;height:9.5vmin;border:0;border-radius:1.2vmin;background:var(--key);color:var(--fg);
+    font:inherit;font-size:3.4vmin;font-weight:800;cursor:pointer;touch-action:manipulation;transition:background .2s,transform .08s;
+    background-image:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 55%);
+    text-shadow:var(--emboss);
+    box-shadow:inset 0 .35vmin 0 rgba(255,255,255,.3), inset 0 -.7vmin 0 rgba(0,0,0,.25), 0 .6vmin 1vmin rgba(0,0,0,.3)}
+  .key.wide{max-width:15vmin;flex:1.6;font-size:2.8vmin}
+  .key.pressed{filter:brightness(1.2);transform:translateY(.4vmin);
+    box-shadow:inset 0 .35vmin 0 rgba(255,255,255,.3), inset 0 -.3vmin 0 rgba(0,0,0,.25), 0 .2vmin .4vmin rgba(0,0,0,.3)}
+  .key.correct{background-color:var(--correct)} .key.present{background-color:var(--present)} .key.absent{background-color:var(--absent);color:#b9c0cc}
+
+  #toast{position:absolute;top:12vmin;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);
+    font-weight:700;font-size:2.8vmin;padding:1.6vmin 3vmin;border-radius:1.2vmin;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  #toast.show{opacity:1}
+
+  .overlay{position:absolute;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:10}
+  .overlay.show{display:flex}
+  .card{background:#454f62;border:1px solid var(--border);border-radius:2vmin;padding:4vmin 5vmin;width:min(88vw,80vmin);
+    font-size:2.7vmin;line-height:1.45;text-align:center;box-shadow:0 2vmin 6vmin rgba(0,0,0,.5)}
+  .card h2{margin:0 0 1.5vmin;font-size:4.6vmin}
+  .card .big{font-size:6vmin;font-weight:800;letter-spacing:.2em;margin:1vmin 0 2vmin}
+  .card p{margin:1vmin 0}
+  .muted{color:var(--muted)}
+  .btn{font:inherit;font-size:3vmin;font-weight:700;border:0;border-radius:1.4vmin;padding:2vmin 4vmin;margin:1.2vmin .6vmin 0;
+    background:var(--correct);color:#fff;cursor:pointer;min-height:9vmin}
+  .btn.secondary{background:var(--key)}
+  .dist{margin:2vmin auto;max-width:60vmin;text-align:left}
+  .drow{display:flex;align-items:center;gap:1vmin;margin:.6vmin 0;font-size:2.4vmin}
+  .drow .n{width:3vmin;text-align:right}
+  .bar{background:var(--absent);color:#fff;padding:.3vmin 1vmin;border-radius:.6vmin;min-width:4vmin;text-align:right;font-weight:700}
+  .bar.hl{background:var(--correct)}
+  .ex{display:flex;gap:.8vmin;justify-content:center;margin:1.4vmin 0 .4vmin}
+  .ex .tile{width:7vmin;height:7vmin;font-size:4vmin}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="hgroup">
+      <button class="hbtn" id="btnHelp" aria-label="Anleitung">?</button>
+      <button class="hbtn" id="btnStats" aria-label="Statistik">▦</button>
+    </div>
+    <div class="title">
+      <h1>TAGESWORT</h1>
+      <div class="sub" id="subtitle"></div>
+    </div>
+    <div class="hgroup">
+      <button class="hbtn" id="btnRotate" aria-label="Drehen">⟲</button>
+      <button class="hbtn" id="btnNext" aria-label="Nächste Person">↻</button>
+    </div>
+  </header>
+  <main><div id="board"></div></main>
+  <div id="keyboard"></div>
+  <div id="toast"></div>
+
+  <div class="overlay" id="ovResult"><div class="card" id="resultCard"></div></div>
+  <div class="overlay" id="ovHelp"><div class="card">
+    <h2>So geht's</h2>
+    <p>Errate das Wort des Tages in 6 Versuchen. Jeder Versuch ist ein Wort mit 5 Buchstaben.</p>
+    <p>Nach jedem Versuch zeigen die Farben, wie nah du dran bist:</p>
+    <div class="ex"><div class="tile correct">T</div><div class="tile">I</div><div class="tile">S</div><div class="tile">C</div><div class="tile">H</div></div>
+    <p class="muted"><b>T</b> ist im Wort und steht an der richtigen Stelle.</p>
+    <div class="ex"><div class="tile">B</div><div class="tile present">L</div><div class="tile">U</div><div class="tile">M</div><div class="tile">E</div></div>
+    <p class="muted"><b>L</b> ist im Wort, aber an einer anderen Stelle.</p>
+    <div class="ex"><div class="tile">K</div><div class="tile">U</div><div class="tile">G</div><div class="tile absent">E</div><div class="tile">L</div></div>
+    <p class="muted"><b>E</b> kommt im Wort nicht vor.</p>
+    <p>Ä, Ö und Ü zählen als eigene Buchstaben. Jeden Tag um Mitternacht gibt es ein neues Wort.</p>
+    <button class="btn" data-close>Los geht's</button>
+  </div></div>
+  <div class="overlay" id="ovConfirm"><div class="card">
+    <h2>Neue Runde?</h2>
+    <p>Das Brett wird geleert. Das Wort des Tages bleibt dasselbe.</p>
+    <button class="btn" id="btnConfirmYes">Ja, neu starten</button>
+    <button class="btn secondary" data-close>Abbrechen</button>
+  </div></div>
+</div>
+
+<script>
+/* ===================== Einstellungen ===================== */
+const CONFIG = {
+  // true: Nur Wörter aus der Liste (WOERTER + ERLAUBT) werden angenommen.
+  // false: Jede Kombination aus 5 Buchstaben wird angenommen.
+  WORTPRUEFUNG: false,
+  // Nach so vielen Minuten ohne Berührung wird das Brett für die nächste Person geleert (0 = aus).
+  LEERLAUF_MINUTEN: 5,
+  // Tag 1 der Zählung und Zufalls-Startwert für die Reihenfolge der Wörter.
+  START: '2026-01-01',
+  SEED: 4711
+};
+
+/* Lösungswörter: 5 Buchstaben, Großbuchstaben, Ä/Ö/Ü erlaubt, kein ß. */
+const WOERTER = `
+ABEND ACKER ADLER AHORN AKTIE ALARM ALBUM ALTAR AMPEL ANGEL ANGST ANKER APFEL ARENA ARMEE ATLAS
+BACKE BANDE BASIS BAUCH BAUER BEERE BESEN BETON BIBEL BIENE BIRKE BIRNE BLATT BLECH BLICK BLITZ
+BLOCK BLUME BLUSE BODEN BOGEN BOHNE BONUS BORKE BRAUT BRETT BRIEF BRISE BRUST BUCHE BÜGEL BÜHNE
+CELLO CHAOS CLOWN DAMPF DAUER DECKE DEGEN DELLE DISCO DRAHT DRAMA DRUCK DUNST DURST EBENE ECHSE
+EICHE EIMER EISEN ENGEL ENKEL ERBSE ERNTE ESSIG ETAGE FABEL FADEN FAHNE FALKE FALTE FARBE FASER
+FAUST FEDER FEIER FELGE FERNE FEUER FIBEL FIGUR FINKE FIRMA FISCH FLÖTE FLUSS FOLIE FRAGE FRIST
+FROST FUCHS FUNKE GABEL GARBE GASSE GEIGE GEIST GENIE GERTE GLANZ GLEIS GLÜCK GNADE GRAMM GRUBE
+GUMMI GURKE HAFEN HAGEL HAKEN HALLE HAUBE HECHT HECKE HERDE HIRSE HITZE HOBEL HÖHLE HONIG HOTEL
+HÜGEL HUMOR HÜTTE INSEL JACKE JUBEL KABEL KAKAO KAMEL KAMIN KAMPF KANAL KANNE KANTE KAPPE KARTE
+KASSE KATER KATZE KEGEL KELCH KELLE KERZE KETTE KEULE KIOSK KISTE KLANG KLAUE KLEID KLIMA KLUFT
+KNALL KNOPF KOBRA KOHLE KOMET KOMMA KRAFT KRANZ KRAUT KREIS KREUZ KRONE KÜCHE KUGEL KUNST KURVE
+KÜSTE LABOR LACHS LAGER LAMPE LANZE LASER LATTE LAUNE LEBER LEDER LEHRE LEINE LICHT LIEBE LINDE
+LINIE LINSE LISTE LITER LOBBY LOTSE LÜCKE LUNGE MAGEN MAKEL MANGO MAPPE MARKT MASKE MAUER MEILE
+MENGE MESSE METER MIETE MILCH MINZE MÖBEL MODUS MÖHRE MONAT MOTOR MÜCKE MÜNZE MUSIK NABEL NACHT
+NADEL NAGEL NARBE NEBEL NELKE NIERE NOTIZ NUDEL OLIVE ORGEL PALME PANDA PANNE PASTA PAUSE PEDAL
+PERLE PFAHL PFAND PFEIL PFERD PFLUG PFOTE PFUND PIANO PILOT PINIE PIRAT PISTE PIZZA PLATZ POKAL
+POLKA PREIS PRINZ PROBE PUDEL PULLI PUMPE PUNKT PUPPE QUARK QUOTE RADAR RADIO RASEN RAUPE REGAL
+REGEN REIHE REISE RENTE RINDE RINNE ROBBE ROMAN RUDER RUINE RUNDE SAHNE SALAT SALBE SALON SAMBA
+SAMEN SAUNA SCHAF SCHAL SCHUH SEGEL SEIDE SEIFE SENSE SERIE SIRUP SOCKE SONNE SORTE SPATZ SPECK
+SPIEL SPION SPORT SPRAY SPULE STAAT STADT STAHL STALL STAMM STAND STAUB STEIN STERN STIEL STIFT
+STIRN STOFF STOLZ STROM STUBE STUFE STUHL STURM SUCHE SUMPF SUPPE TAFEL TANNE TANTE TASSE TASTE
+TAUBE TEICH TEMPO THEMA TIGER TINTE TISCH TITEL TOAST TONNE TORTE TRAUM TREUE TRICK TRIEB TRUHE
+TULPE VATER VIDEO VILLA VOGEL WAAGE WAGEN WALZE WANGE WANNE WATTE WEIDE WELLE WESPE WETTE WIESE
+WINDE WOCHE WOLKE WOLLE WUNDE WÜRDE WURST WÜSTE ZANGE ZEBRA ZEILE ZIEGE ZITAT ZUNGE ZWERG ZWEIG
+BLANK BRAUN BREIT DICHT FLACH FRECH GENAU GLATT KLEIN KNAPP LEISE MUTIG OFFEN RASCH SANFT SAUER
+SCHÖN SPITZ STARK STEIL STILL STUMM
+BAUEN ESSEN GEBEN GEHEN HABEN HOLEN LEBEN LEGEN LESEN LOBEN MALEN RATEN REDEN RUFEN SAGEN SEHEN
+`;
+/* Zusätzliche Wörter, die als Rateversuch gelten, aber nie Lösung sind (nur relevant bei WORTPRUEFUNG: true). */
+const ERLAUBT = `
+`;
+
+/* ===================== Tageswort-Logik ===================== */
+const clean = s => [...new Set(s.split(/\s+/).map(w => w.trim().toUpperCase()).filter(w => /^[A-ZÄÖÜ]{5}$/.test(w)))];
+const LOESUNGEN = clean(WOERTER);
+const GUELTIG = new Set([...LOESUNGEN, ...clean(ERLAUBT)]);
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const REIHENFOLGE = (() => {
+  const arr = LOESUNGEN.slice().sort();
+  const rnd = mulberry32(CONFIG.SEED);
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+})();
+function dayNumber(d = new Date()){
+  const [y, m, dd] = CONFIG.START.split('-').map(Number);
+  return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(y, m - 1, dd)) / 86400000);
+}
+function wordFor(n){ const L = REIHENFOLGE.length; return REIHENFOLGE[((n % L) + L) % L]; }
+
+function evaluate(guess, answer){
+  const res = Array(5).fill('absent'), a = [...answer], g = [...guess], left = {};
+  for (let i = 0; i < 5; i++){ if (g[i] === a[i]) res[i] = 'correct'; else left[a[i]] = (left[a[i]] || 0) + 1; }
+  for (let i = 0; i < 5; i++){ if (res[i] !== 'correct' && left[g[i]] > 0){ res[i] = 'present'; left[g[i]]--; } }
+  return res;
+}
+
+/* ===================== Speicher ===================== */
+/* Speichert über den gemeinsamen Baustein SUITE.speicher (gemeinsam/js/basis.js):
+   Schlüssel bekommen dort das Präfix "suite." (z. B. "suite.tageswort.runde.350"),
+   werden mit Versionsnummer abgelegt und Fehler (Speicher voll/gesperrt) abgefangen.
+   SPEICHER_VERSION nur erhöhen, wenn sich das Format der gespeicherten Daten ändert. */
+const SPEICHER_VERSION = 1;
+const store = {
+  get(k, d){ const v = SUITE.speicher.lesen(k, SPEICHER_VERSION); return v === null ? d : v; },
+  set(k, v){ SUITE.speicher.schreiben(k, SPEICHER_VERSION, v); }
+};
+const roundKey = d => 'tageswort.runde.' + d;
+const tallyKey = d => 'tageswort.tisch.' + d;
+const emptyTally = () => ({ rounds: 0, won: 0, dist: [0,0,0,0,0,0] });
+
+/* ===================== Zustand & Darstellung ===================== */
+const $ = s => document.querySelector(s);
+const boardEl = $('#board'), kbEl = $('#keyboard');
+let day, answer, state, revealing = false, lastTouch = Date.now(), countdownTimer = null;
+
+function buildBoard(){
+  boardEl.innerHTML = '';
+  for (let r = 0; r < 6; r++){
+    const row = document.createElement('div'); row.className = 'row';
+    for (let c = 0; c < 5; c++){ const t = document.createElement('div'); t.className = 'tile'; row.appendChild(t); }
+    boardEl.appendChild(row);
+  }
+}
+function buildKeyboard(){
+  const rows = [[...'QWERTZUIOPÜ'], [...'ASDFGHJKLÖÄ'], ['ENTER', ...'YXCVBNM', 'BACK']];
+  kbEl.innerHTML = '';
+  rows.forEach(r => {
+    const row = document.createElement('div'); row.className = 'krow';
+    r.forEach(k => {
+      const b = document.createElement('button'); b.className = 'key'; b.dataset.key = k;
+      if (k === 'ENTER'){ b.textContent = 'Prüfen'; b.classList.add('wide'); }
+      else if (k === 'BACK'){ b.textContent = '⌫'; b.classList.add('wide'); b.setAttribute('aria-label', 'Löschen'); }
+      else b.textContent = k;
+      b.addEventListener('pointerdown', e => {
+        e.preventDefault(); b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 120); press(k);
+      });
+      row.appendChild(b);
+    });
+    kbEl.appendChild(row);
+  });
+}
+
+function render(skipRow = -1){
+  const rows = boardEl.children;
+  for (let r = 0; r < 6; r++){
+    const tiles = rows[r].children;
+    const submitted = r < state.guesses.length;
+    const word = submitted ? state.guesses[r] : (r === state.guesses.length ? state.current : '');
+    const ev = submitted && r !== skipRow ? evaluate(state.guesses[r], answer) : null;
+    for (let c = 0; c < 5; c++){
+      const t = tiles[c], ch = word[c] || '';
+      t.textContent = ch;
+      t.className = 'tile' + (ch ? ' filled' : '') + (ev ? ' ' + ev[c] : '');
+    }
+  }
+  renderKeyboard(skipRow);
+}
+function renderKeyboard(skipRow = -1){
+  const rank = { absent: 1, present: 2, correct: 3 }, best = {};
+  state.guesses.forEach((g, r) => {
+    if (r === skipRow) return;
+    evaluate(g, answer).forEach((s, i) => { const ch = g[i]; if (!best[ch] || rank[s] > rank[best[ch]]) best[ch] = s; });
+  });
+  kbEl.querySelectorAll('.key').forEach(k => {
+    k.classList.remove('correct', 'present', 'absent');
+    if (best[k.dataset.key]) k.classList.add(best[k.dataset.key]);
+  });
+}
+
+function toast(msg, ms = 1600){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms);
+}
+function shakeRow(){ const row = boardEl.children[state.guesses.length]; row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); }
+function save(){ store.set(roundKey(day), state); }
+
+/* ===================== Eingabe ===================== */
+function press(k){
+  lastTouch = Date.now();
+  if (revealing || state.status !== 'play' || anyOverlayOpen()) return;
+  if (k === 'ENTER') return submit();
+  if (k === 'BACK'){ state.current = state.current.slice(0, -1); render(); return; }
+  if (/^[A-ZÄÖÜ]$/.test(k) && state.current.length < 5){ state.current += k; render(); }
+}
+
+function submit(){
+  const g = state.current;
+  if (g.length < 5){ shakeRow(); return toast('Zu wenige Buchstaben'); }
+  if (CONFIG.WORTPRUEFUNG && !GUELTIG.has(g)){ shakeRow(); return toast('Nicht in der Wortliste'); }
+  const r = state.guesses.length;
+  state.guesses.push(g); state.current = '';
+  const ev = evaluate(g, answer);
+  const won = g === answer, lost = !won && state.guesses.length >= 6;
+  if (won || lost) state.status = won ? 'won' : 'lost';
+  save();
+  revealing = true;
+  render(r);
+  const tiles = boardEl.children[r].children;
+  for (let i = 0; i < 5; i++){
+    setTimeout(() => {
+      tiles[i].classList.add('flip');
+      setTimeout(() => tiles[i].classList.add(ev[i]), 250);
+    }, i * 300);
+  }
+  setTimeout(() => {
+    revealing = false;
+    render();
+    if (won || lost) finishRound(won);
+  }, 5 * 300 + 300);
+}
+
+function finishRound(won){
+  const tally = store.get(tallyKey(day), emptyTally());
+  tally.rounds++;
+  if (won){ tally.won++; tally.dist[state.guesses.length - 1]++; }
+  store.set(tallyKey(day), tally);
+  if (won){
+    const tiles = boardEl.children[state.guesses.length - 1].children;
+    [...tiles].forEach((t, i) => setTimeout(() => { t.classList.remove('flip'); t.classList.add('win'); }, i * 100));
+    toast(['Genial!', 'Großartig!', 'Stark!', 'Sehr gut!', 'Gut gemacht!', 'Knapp!'][state.guesses.length - 1]);
+  } else {
+    toast(answer, 2500);
+  }
+  setTimeout(showResult, 1400);
+}
+
+/* ===================== Overlays ===================== */
+const overlays = ['#ovResult', '#ovHelp', '#ovConfirm'];
+const anyOverlayOpen = () => overlays.some(o => $(o).classList.contains('show'));
+function openOv(id){ $(id).classList.add('show'); }
+function closeOv(id){ $(id).classList.remove('show'); if (id === '#ovResult') clearInterval(countdownTimer); }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeOv('#' + b.closest('.overlay').id)));
+overlays.forEach(id => $(id).addEventListener('pointerdown', e => { if (e.target === $(id)) closeOv(id); }));
+
+function untilMidnight(){
+  const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const s = Math.max(0, Math.floor((next - now) / 1000));
+  const p = n => String(n).padStart(2, '0');
+  return `${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
+}
+
+function showResult(){
+  const tally = store.get(tallyKey(day), emptyTally());
+  const max = Math.max(1, ...tally.dist);
+  const done = state.status !== 'play';
+  let head = '';
+  if (state.status === 'won') head = `<h2>Geschafft in ${state.guesses.length}/6!</h2><div class="big">${answer}</div>`;
+  else if (state.status === 'lost') head = `<h2>Diesmal nicht</h2><p class="muted">Das Wort war</p><div class="big">${answer}</div>`;
+  else head = `<h2>Heute am Tisch</h2>`;
+  const dist = tally.dist.map((n, i) =>
+    `<div class="drow"><span class="n">${i + 1}</span><span class="bar${done && state.status === 'won' && state.guesses.length === i + 1 ? ' hl' : ''}" style="width:${Math.max(6, n / max * 100)}%">${n}</span></div>`).join('');
+  $('#resultCard').innerHTML = `
+    ${head}
+    <p><b>${tally.rounds}</b> Runden gespielt · <b>${tally.won}</b> gelöst</p>
+    <div class="dist">${dist}</div>
+    <p class="muted">Gestern war das Wort: <b>${wordFor(day - 1)}</b></p>
+    <p>Neues Wort in <b id="countdown">${untilMidnight()}</b></p>
+    ${done ? '<button class="btn" id="btnResNext">Nächste Person spielt</button>' : ''}
+    <button class="btn secondary" data-close>Schließen</button>`;
+  $('#resultCard').querySelector('[data-close]').addEventListener('click', () => closeOv('#ovResult'));
+  const nb = $('#btnResNext'); if (nb) nb.addEventListener('click', () => { closeOv('#ovResult'); resetRound(); });
+  clearInterval(countdownTimer);
+  countdownTimer = setInterval(() => { const c = $('#countdown'); if (c) c.textContent = untilMidnight(); }, 1000);
+  openOv('#ovResult');
+}
+
+/* ===================== Runden & Tageswechsel ===================== */
+function loadDay(){
+  day = dayNumber(); answer = wordFor(day);
+  state = store.get(roundKey(day), null) || { guesses: [], current: '', status: 'play' };
+  const d = new Date();
+  $('#subtitle').textContent = `Nr. ${day + 1} · ${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+  overlays.forEach(closeOv);
+  buildBoard(); render();
+  if (state.status !== 'play') setTimeout(showResult, 300);
+}
+function resetRound(){
+  state = { guesses: [], current: '', status: 'play' };
+  save(); buildBoard(); render(); toast('Neue Runde – gleiches Tageswort');
+}
+
+$('#btnHelp').addEventListener('click', () => openOv('#ovHelp'));
+$('#btnStats').addEventListener('click', showResult);
+$('#btnRotate').addEventListener('click', () => {
+  const on = $('#app').classList.toggle('rot180'); store.set('tageswort.gedreht', on);
+});
+$('#btnNext').addEventListener('click', () => {
+  if (state.guesses.length === 0 && !state.current) return toast('Das Brett ist schon leer');
+  openOv('#ovConfirm');
+});
+$('#btnConfirmYes').addEventListener('click', () => { closeOv('#ovConfirm'); resetRound(); });
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape'){ overlays.forEach(closeOv); return; }
+  if (e.key === 'Enter') press('ENTER');
+  else if (e.key === 'Backspace') press('BACK');
+  else if (e.key.length === 1) press(e.key.toUpperCase());
+});
+document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+setInterval(() => {
+  if (dayNumber() !== day){ loadDay(); return; }
+  const idle = CONFIG.LEERLAUF_MINUTEN * 60000;
+  if (idle > 0 && !revealing && Date.now() - lastTouch > idle && (state.guesses.length || state.current)){
+    lastTouch = Date.now(); overlays.forEach(closeOv); state = { guesses: [], current: '', status: 'play' };
+    save(); buildBoard(); render();
+  }
+}, 15000);
+
+if (store.get('tageswort.gedreht', false)) $('#app').classList.add('rot180');
+buildKeyboard();
+loadDay();
+</script>
+<script>
+/* Menüknopf der Suite (gemeinsam/js/menueknopf.js): Knopf unten links bzw.
+   oben rechts zur Mitte ziehen → Ton, Lautstärke, Hilfe, Schließen.
+   Keine Nachfrage beim Schließen: Die Runde ist schon gespeichert. */
+SUITE.Menueknopf.einrichten({ modul: 'tageswort', schliessen: true, nachfrage: false });
+</script>
+</body>
+</html>

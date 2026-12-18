@@ -109,6 +109,7 @@ start/             Startoberfläche: Bälle, Fenster, Admin-Bereich, konfigurati
 gemeinsam/         gemeinsame Bausteine aller Seiten (basis, Touch, Meldung, Tastatur, Sitzwahl, Menüknopf)
 spiele/monopoly/   Monopoly (fertige Basis, siehe spiele/monopoly/LIESMICH.txt)
 spiele/schach/     3D-Schach (von Niko), spiele/kicker/ Tischkicker (von Niko)
+spiele/tageswort/  Tageswort, tägliches Worträtsel (von Niko) – liegt im Ball „Daily“
 apps/uhr/          Uhr · Timer (kleine App, läuft als Fenster auf der Startoberfläche)
 werkzeuge/touchtest/  Multitouch-Testseite
 Jeder Modulordner hat eine modul.js (Name, Version, Öffnungsart).

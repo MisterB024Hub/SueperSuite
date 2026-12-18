@@ -120,6 +120,14 @@ Fragen 1–9, 11, 13 → ENTSCHEIDUNGEN Nr. 11, 16, 19–28. Noch offen, aber er
 - [x] **Tischkicker** von Niko aufgenommen (17.12.): `spiele/kicker/kicker.html`, Version 1.0.0.
       Canvas, Multitouch (jeder Finger steuert eine Stange), ohne Bibliotheken, läuft offline.
 - [ ] **Whiteboard** (Canvas, mehrere Finger gleichzeitig zeichnen).
+- [x] **Ball „Daily“** (18.12.) mit Nikos **Tageswort** 1.0.0 (`spiele/tageswort/`): tägliches
+      Worträtsel, offline. Startoberfläche 1.1.0.
+- [ ] Tageswort am Tisch prüfen: Größe von Tastatur und Kopfzeile in echtem 4K (Breiten sind
+      teils in px begrenzt: Kopfzeile 1100 px, Tastatur 1200 px), Bedienung von der Gegenseite (⟲).
+- [ ] Tageswort, Kleinigkeiten (nur mit Niko): Knöpfe reagieren auf `click` statt `pointerdown`;
+      je Tag bleiben zwei Speicher-Einträge liegen (alte Tage nie gelöscht, wenig Platz, wächst aber).
+- [ ] Weitere Daily-Spiele (eigene Offline-Spiele). Online-Tagesrätsel fremder Seiten zurückgestellt
+      (ENTSCHEIDUNGEN Nr. 34) – nur mit Erlaubnis des Betreibers und Freigabe der IT.
 - [ ] **Info-Anwendung** (Termine, Speiseplan, Ansprechpartner, Lageplan).
 - [x] Rückkehr zur Startseite, wenn niemand den Tisch benutzt (Ruhezustand, im Admin einstellbar).
 - [ ] Idle-Bildschirm (Bildschirmschoner) – siehe „Startoberfläche – später“.
