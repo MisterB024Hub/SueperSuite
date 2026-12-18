@@ -8,11 +8,12 @@
 
    Verlauf:
      1.0.0  2026-12-18  Tageswort aufgenommen, mit Menüknopf und Speicher der Suite
+     1.1.0  2026-12-18  Knopf „Zur Tischübersicht“ (Haus) in der Kopfzeile
    ===================================================================== */
 SUITE.modulAnmelden({
   id: 'tageswort',
   name: 'Tageswort',
-  version: '1.0.0',
+  version: '1.1.0',
   datum: '2026-12-18',
   art: 'Tägliches Worträtsel · 1 oder mehr Personen',
   oeffnen: 'vollbild',
@@ -25,5 +26,5 @@ SUITE.modulAnmelden({
     '<text x="22" y="58">W</text><text x="50" y="58">O</text><text x="78" y="58">R</text></g></svg>',
   hilfe: 'Errate das Wort des Tages in 6 Versuchen (je 5 Buchstaben). Grün: richtiger Buchstabe an ' +
     'richtiger Stelle. Gelb: kommt vor, aber woanders. Grau: kommt nicht vor. ' +
-    '↻ leert das Brett für die nächste Person, ⟲ dreht die Ansicht zur anderen Tischseite.'
+    'Das Haus führt zurück zur Tischübersicht, ↻ leert das Brett für die nächste Person, ⟲ dreht die Ansicht zur anderen Tischseite.'
 });

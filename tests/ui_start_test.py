@@ -266,7 +266,7 @@ async def main():
 
         # ---------------------------------------------------------------- 9
         for modul, datei, soll in [('schach', 'spiele/schach/schach.html', '1.1.0'), ('kicker', 'spiele/kicker/kicker.html', '1.1.0'),
-                                   ('tageswort', 'spiele/tageswort/tageswort.html', '1.0.0'),
+                                   ('tageswort', 'spiele/tageswort/tageswort.html', '1.1.0'),
                                    ('touchtest', 'werkzeuge/touchtest/touchtest.html', '1.1.0'),
                                    ('bausteintest', 'werkzeuge/bausteintest/bausteintest.html', '1.0.0')]:
             await page.evaluate(f"SUITE.appStarten(SUITE.module.{modul})")
