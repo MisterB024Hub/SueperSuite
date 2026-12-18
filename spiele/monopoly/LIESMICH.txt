@@ -22,9 +22,18 @@ modul.js        Name, Versionsnummer, Symbol (für die Startoberfläche)
 css/style.css   Aussehen (Größe des Bretts: --brett, Schrift: --u)
 js/daten.js     ALLE Namen, Preise, Mieten, Karten  ← hier anpassen
 js/logik.js     Spielregeln (ohne Anzeige)
-js/anzeige.js   Brett, Spielerbereiche, Dialoge, Touch
+js/anzeige.js   Brett, Spielerbereiche (6 Sitzplätze), Dialoge, Touch
 js/ton.js       Klänge
-js/main.js      Startbildschirm, Platzwahl, Menü, Speichern, Zeitlimit
+js/main.js      Startbildschirm, Sitzwahl, Menü, Speichern, Zeitlimit
+
+Spieler und Plätze
+------------------
+2 bis 6 Spieler. Vor dem Spiel tippt jeder an seiner Tischkante auf
+"Mitspielen" (gemeinsame Sitzwahl aus gemeinsam/js/sitzwahl.js):
+lange Seiten je 2 Plätze, kurze Seiten je 1. Farbe wählen, Namen
+optional über die Bildschirmtastatur. Sitzen zwei Spieler an einer
+langen Seite, teilen sie sich deren Bereich in zwei Hälften.
+Zugreihenfolge: im Uhrzeigersinn ab dem ersten, der beigetreten ist.
 
 Namen ändern
 ------------

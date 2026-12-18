@@ -1,7 +1,9 @@
 // Tests für die Rechenteile der Startoberfläche (ohne Browser):
 //   - gemeinsam/js/einstellungen.js  (Prüfen und Reparieren der Einstellungen)
 //   - start/js/physik.js             (Bälle: Gummiband, Abprallen, Zusammenstöße)
-//   - start/js/gesten.js             (Fenster: ziehen, drehen, vergrößern)
+//   - gemeinsam/js/gesten.js         (Fenster: ziehen, drehen, vergrößern)
+//   - gemeinsam/js/sitze.js          (6 Sitzplätze, Logik der Sitzplatzwahl)
+//   - gemeinsam/js/tastatur.js       (Bildschirmtastatur: Tastenlogik)
 //   - apps/uhr/uhr.js → zeitText     (Anzeige der Restzeit)
 // Start:  node tests/start_logik_test.js
 'use strict';
@@ -11,10 +13,11 @@ const path = require('path');
 
 global.window = global;
 const WURZEL = path.join(__dirname, '..');
-for (const f of ['gemeinsam/js/einstellungen.js', 'start/js/physik.js', 'start/js/gesten.js', 'apps/uhr/uhr.js']) {
+for (const f of ['gemeinsam/js/einstellungen.js', 'start/js/physik.js', 'gemeinsam/js/gesten.js',
+                 'gemeinsam/js/sitze.js', 'gemeinsam/js/tastatur.js', 'apps/uhr/uhr.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(WURZEL, f), 'utf8'), { filename: f });
 }
-const { Einstellungen: E, Physik: P, Gesten: G, fensterApps } = global.SUITE;
+const { Einstellungen: E, Physik: P, Gesten: G, Sitze: S, Tastatur: T, fensterApps } = global.SUITE;
 
 let bestanden = 0, fehlgeschlagen = 0;
 function pruefe(name, bedingung, info) {
@@ -198,6 +201,72 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 10139
   pruefe('Zeit wird aufgerundet (0,2 s → 00:01)', t(200) === '00:01');
   pruefe('Zeit über 1 Stunde', t(3725000) === '1:02:05');
   pruefe('Negative Zeit → 00:00', t(-5000) === '00:00');
+}
+
+/* ======================= Sitzplätze ======================= */
+{
+  pruefe('6 Plätze', S.ids().length === 6, S.ids());
+  pruefe('lange Seiten je 2, kurze je 1', ['unten', 'oben', 'links', 'rechts'].map(k => S.LISTE.filter(s => s.kante === k).length).join() === '2,2,1,1');
+  pruefe('Partner unten-links ist unten-rechts', S.partner('unten-links') === 'unten-rechts');
+  pruefe('kurze Seite hat keinen Partner', S.partner('links') === null);
+  pruefe('Winkel oben 180°, links 90°', S.sitz('oben-rechts').winkel === 180 && S.sitz('links').winkel === 90);
+  pruefe('oben-links liegt links auf dem Bildschirm', S.punkt('oben-links', 1600, 900, 50).x < 800);
+  pruefe('vom Spieler oben aus ist oben-links seine rechte Hälfte', S.sitz('oben-links').rahmenTeil === 'r');
+  pruefe('Uhrzeigersinn ab links', S.reihenfolge(['rechts', 'unten-links', 'oben-links', 'links'], 'links').join() === 'links,oben-links,rechts,unten-links');
+  pruefe('nächster Platz zu einem Punkt unten links', S.naechster(300, 880, 1600, 900) === 'unten-links');
+  pruefe('unbekannter Platz', !S.gibtEs('mitte') && S.sitz('mitte') === null);
+}
+
+/* ======================= Sitzplatzwahl (Logik) ======================= */
+{
+  const W = S.Wahl;
+  const F = [{ id: 'rot', name: 'Rot', farbe: '#f00' }, { id: 'blau', name: 'Blau', farbe: '#00f' }, { id: 'gruen', name: 'Grün', farbe: '#0f0' }];
+  let z = W.neu();
+  z = W.beitreten(z, 'oben-links', F, 3);
+  z = W.beitreten(z, 'unten-rechts', F, 3);
+  pruefe('erste Farben der Reihe nach', z.plaetze['oben-links'].farbe === 'rot' && z.plaetze['unten-rechts'].farbe === 'blau');
+  pruefe('Platz doppelt belegen geht nicht', W.beitreten(z, 'oben-links', F, 3) === null);
+  pruefe('unbekannter Platz geht nicht', W.beitreten(z, 'mitte', F, 3) === null);
+  const z2 = W.farbeWechseln(z, 'oben-links', F);
+  pruefe('Farbwechsel überspringt belegte Farbe', z2.plaetze['oben-links'].farbe === 'gruen', z2.plaetze['oben-links']);
+  pruefe('Eingabe bleibt unverändert', z.plaetze['oben-links'].farbe === 'rot');
+  z = W.beitreten(z, 'links', F, 3);
+  pruefe('Maximum erreicht', W.beitreten(z, 'rechts', F, 3) === null && W.anzahl(z) === 3);
+  pruefe('alle Farben vergeben → Farbwechsel bleibt', W.farbeWechseln(z, 'links', F).plaetze['links'].farbe === 'gruen');
+  z = W.nameSetzen(z, 'unten-rechts', '  Anna Lena Maria Sophie  ', 12);
+  pruefe('Name gekürzt und ohne Leerzeichen außen', z.plaetze['unten-rechts'].name === 'Anna Lena Ma', z.plaetze['unten-rechts'].name);
+  const e = W.ergebnis(z, F);
+  pruefe('Ergebnis: Erster beginnt, dann Uhrzeigersinn', e.map(x => x.sitz).join() === 'oben-links,unten-rechts,links', e.map(x => x.sitz));
+  pruefe('ohne Namen gilt der Farbname', e[0].name === 'Rot' && e.find(x => x.sitz === 'unten-rechts').name === 'Anna Lena Ma');
+  z = W.verlassen(z, 'oben-links');
+  pruefe('verlassen gibt Farbe frei', W.beitreten(z, 'rechts', F, 3).plaetze['rechts'].farbe === 'rot');
+  pruefe('neuer Erster nach Verlassen', W.ergebnis(z, F)[0].sitz === 'unten-rechts');
+}
+
+/* ======================= Bildschirmtastatur (Logik) ======================= */
+{
+  const tippe = (z, ...tasten) => tasten.reduce((a, t) => T.anwenden(a, t), z);
+  let z = T.neuerZustand({ max: 8 });
+  pruefe('Anfang groß', z.gross === true);
+  z = tippe(z, 'j', 'ü', 'r', 'g', 'e', 'n');
+  pruefe('erster Buchstabe groß, Rest klein, Umlaut', z.text === 'Jürgen', z.text);
+  z = tippe(z, 'leer', 'leer', 'x', 'y', 'z');
+  pruefe('kein doppeltes Leerzeichen, höchstens 8 Zeichen', z.text === 'Jürgen x', z.text);
+  z = tippe(z, 'loeschen', 'loeschen', 'loeschen');
+  pruefe('Löschen entfernt ein Zeichen (auch Umlaute)', z.text === 'Jürge', z.text);
+  pruefe('Leerzeichen am Anfang wird ignoriert', tippe(T.neuerZustand({}), 'leer').text === '');
+  let leer = tippe(T.neuerZustand({}), 'a', 'loeschen');
+  pruefe('nach Löschen bis leer wieder groß', leer.text === '' && leer.gross);
+  pruefe('Umschalt nur für einen Buchstaben', tippe(T.neuerZustand({ grossAnfang: false }), 'umschalt', 'a', 'b').text === 'Ab');
+  pruefe('ß bleibt ß', tippe(T.neuerZustand({}), 'ß').text === 'ß');
+  pruefe('Zeichenebene umschalten', tippe(T.neuerZustand({}), 'ebene').ebene === 'zeichen' && T.belegung(tippe(T.neuerZustand({}), 'ebene')).flat().includes('€'));
+  pruefe('kein @ auf der Tastatur', ![...T.belegung({ ebene: 'buchstaben' }), ...T.belegung({ ebene: 'zeichen' })].flat().includes('@'));
+  let zahl = tippe(T.neuerZustand({ art: 'zahl', max: 3 }), '1', 'a', '2', '3', '4');
+  pruefe('Zahlenfeld: nur Ziffern, höchstens 3', zahl.text === '123', zahl.text);
+  pruefe('Fertig setzt fertig', tippe(T.neuerZustand({}), 'fertig').fertig === true);
+  pruefe('echte Tastatur: Enter = fertig, @ = nichts', T.echteTaste({ key: 'Enter' }) === 'fertig' && T.echteTaste({ key: '@' }) === null);
+  pruefe('echte Tastatur: Strg+A wird ignoriert', T.echteTaste({ key: 'a', ctrlKey: true }) === null);
+  pruefe('Beschriftung groß bei Umschalt', T.beschriftung('a', { gross: true }) === 'A' && T.beschriftung('loeschen', {}) === '⌫');
 }
 
 console.log(`Startoberfläche-Logiktests: ${bestanden} bestanden, ${fehlgeschlagen} fehlgeschlagen`);

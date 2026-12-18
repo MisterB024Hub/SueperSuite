@@ -12,6 +12,8 @@
 #  9) Schach und Kicker: Menüknopf da, Schließen fragt "Sicher?", dann zurück
 # 10) Ruhezustand: Fenster schließen sich, App kehrt zurück (Uhr vorgespult)
 # 11) Bildschirmfotos in 4K nach tests/bilder/ (Sichtkontrolle)
+# 12) Baustein-Test: Feld antippen → Tastatur, mit Fingern tippen; Sitzplatzwahl;
+#     Ja/Nein-Frage an einem Platz (gemeinsame Bausteine aus gemeinsam/js/)
 #
 # Start:  python tests/ui_start_test.py
 import asyncio, json, pathlib, sys
@@ -111,7 +113,7 @@ async def main():
         await page.goto(START)
         await bereit(page)
         module = await page.evaluate("Object.keys(SUITE.module).sort().join(',')")
-        pruefe('1) Alle Module angemeldet', module == 'gemeinsam,kicker,monopoly,schach,start,touchtest,uhr', module)
+        pruefe('1) Alle Module angemeldet', module == 'bausteintest,gemeinsam,kicker,monopoly,schach,start,touchtest,uhr', module)
         baelle = await page.evaluate("SUITE.Start.Baelle.alle.map(b => b.daten.id).join(',')")
         pruefe('1) Alle Bälle da', baelle == 'spiele,werkzeuge,uhr,whiteboard,info', baelle)
         pruefe('1) Keine Fehler im Protokoll', await page.evaluate("SUITE.fehlerListe().length") == 0,
@@ -220,7 +222,7 @@ async def main():
         await page.fill('#admin-pin', '1234'); await page.click('#admin-pin-ok')
         zeilen = await page.evaluate("[...document.querySelectorAll('#admin-bereich tr')].slice(1).map(z => z.cells[0].textContent.trim() + ' ' + z.cells[1].textContent.trim())")
         alle_version = all(z.split(' ')[-1].count('.') == 2 for z in zeilen)
-        pruefe('7) Versionen: 7 Module mit Versionsnummer', len(zeilen) == 7 and alle_version, '; '.join(zeilen))
+        pruefe('7) Versionen: 8 Module mit Versionsnummer', len(zeilen) == 8 and alle_version, '; '.join(zeilen))
         await page.screenshot(path=str(BILDER / 'start-admin-versionen.png'))
         await page.click('[data-reiter="Bälle"]')
         await page.uncheck('[data-ball="info"]')
@@ -263,7 +265,9 @@ async def main():
         pruefe('8) Schließen führt zurück zur Startoberfläche', page.url.endswith('/start.html'), f'Monopoly {hilfe_version}')
 
         # ---------------------------------------------------------------- 9
-        for modul, datei in [('schach', 'spiele/schach/schach.html'), ('kicker', 'spiele/kicker/kicker.html'), ('touchtest', 'werkzeuge/touchtest/touchtest.html')]:
+        for modul, datei, soll in [('schach', 'spiele/schach/schach.html', '1.1.0'), ('kicker', 'spiele/kicker/kicker.html', '1.1.0'),
+                                   ('touchtest', 'werkzeuge/touchtest/touchtest.html', '1.1.0'),
+                                   ('bausteintest', 'werkzeuge/bausteintest/bausteintest.html', '1.0.0')]:
             await page.evaluate(f"SUITE.appStarten(SUITE.module.{modul})")
             await page.wait_for_url(f'**/{datei}?von=start', timeout=5000)
             await asyncio.sleep(1.0)
@@ -272,13 +276,13 @@ async def main():
             version = await page.evaluate(f"SUITE.module.{modul} && SUITE.module.{modul}.version")
             await menue_oeffnen(page, f)
             await menue_punkt(page, f, 'schliessen')
-            if modul != 'touchtest':
+            if modul not in ('touchtest', 'bausteintest'):
                 frage = await page.evaluate("document.querySelector('.sm-ebene [data-p=\"schliessen\"]').textContent")
                 pruefe(f'9) {modul}: Schließen fragt nach', frage.strip() == 'Sicher?', frage)
                 await menue_punkt(page, f, 'schliessen')
             await page.wait_for_url('**/start.html', timeout=5000)
             await bereit(page)
-            pruefe(f'9) {modul}: Menüknöpfe, Version {version}, zurück zur Startoberfläche', knoepfe == 2 and version == '1.1.0')
+            pruefe(f'9) {modul}: Menüknöpfe, Version {version}, zurück zur Startoberfläche', knoepfe == 2 and version == soll)
         pruefe('8–9) Keine Konsolenfehler', not [x for x in page.fehler if 'WebGL' not in x and 'GPU' not in x], page.fehler)
         await ctx.close()
 
@@ -313,6 +317,43 @@ async def main():
         await asyncio.sleep(0.5)
         await page.screenshot(path=str(BILDER / 'start-4k.png'))
         print('11) Bildschirmfotos: ' + str(BILDER))
+        await ctx.close()
+
+        # --------------------------------------------------------------- 12
+        ctx, page, f = await neue_seite(browser)
+        await page.goto(START.replace('start.html', 'werkzeuge/bausteintest/bausteintest.html'))
+        await asyncio.sleep(0.4)
+        # Textfeld antippen → eigene Tastatur, unten (Feld liegt in der unteren Hälfte? egal: Winkel prüfen)
+        await f.tippen(*await mitte(page, '#feld-text')); await asyncio.sleep(0.3)
+        pruefe('12) Feld antippen öffnet die Bildschirmtastatur', await page.evaluate("document.querySelectorAll('.su-tastatur').length") == 1)
+        for t in ['h', 'a', 'l', 'l', 'o']:
+            await f.tippen(*await mitte(page, f'.su-tastatur [data-t="{t}"]'))
+        # zwei Finger gleichzeitig auf zwei Tasten: beide zählen
+        a = await mitte(page, '.su-tastatur [data-t="x"]'); b = await mitte(page, '.su-tastatur [data-t="y"]')
+        await f.auf(1, *a); await f.auf(2, *b); await asyncio.sleep(0.05); await f.ab(1); await f.ab(2)
+        await f.tippen(*await mitte(page, '.su-tastatur [data-t="fertig"]')); await asyncio.sleep(0.3)
+        text = await page.text_content('#feld-text')
+        pruefe('12) Getippt mit Fingern (auch zwei gleichzeitig)', text in ('Halloxy', 'Halloyx'), text)
+        pruefe('12) Fertig schließt die Tastatur', await page.evaluate("document.querySelectorAll('.su-tastatur').length") == 0)
+        # Sitzplatzwahl: zwei Plätze, Farbe wechseln, Start
+        await f.tippen(*await mitte(page, '[data-aktion="sitzwahl"]')); await asyncio.sleep(0.2)
+        for sitz in ['oben-rechts', 'links']:
+            await f.tippen(*await mitte(page, f'.su-sw-platz[data-sitz="{sitz}"] [data-a="mit"]'))
+        await f.tippen(*await mitte(page, '.su-sw-platz[data-sitz="links"] [data-a="farbe"]'))
+        trafo = await page.evaluate("document.querySelector('.su-sw-platz[data-sitz=\"links\"]').style.transform")
+        pruefe('12) Platz links ist zur linken Kante gedreht', 'rotate(90deg)' in trafo, trafo)
+        await f.tippen(*await mitte(page, '.su-sw-platz[data-sitz="links"] [data-a="los"]')); await asyncio.sleep(0.3)
+        karten = await page.evaluate("[...document.querySelectorAll('.spielerkarte')].map(k => k.dataset.sitz + ':' + k.querySelector('b').textContent).join(',')")
+        pruefe('12) Sitzplatzwahl: Erster beginnt, Farbe gewechselt', karten == 'oben-rechts:Rot,links:Grün', karten)
+        # Ja/Nein-Frage am Platz oben rechts: gedreht, "Abbrechen" antippen
+        await f.tippen(*await mitte(page, '.spielerkarte[data-sitz="oben-rechts"] [data-aktion="frageSitz"]')); await asyncio.sleep(0.3)
+        trafo = await page.evaluate("document.querySelector('.su-frage').style.transform")
+        pruefe('12) Frage am oberen Platz ist um 180° gedreht', 'rotate(180deg)' in trafo, trafo)
+        await page.screenshot(path=str(BILDER / 'bausteintest.png'))
+        await f.tippen(*await mitte(page, '.su-frage [data-wahl="nein"]')); await asyncio.sleep(0.3)
+        meldung = await page.evaluate("[...document.querySelectorAll('.su-meldung')].map(m => m.textContent).join('|')")
+        pruefe('12) Antwort "Nein" kommt an', 'Abgebrochen' in meldung, meldung)
+        pruefe('12) Keine Konsolenfehler', not page.fehler, page.fehler)
         await ctx.close()
         await browser.close()
 

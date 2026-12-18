@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Baustein-Test</title>
+  <!--
+    Baustein-Test – zeigt alle gemeinsamen Bausteine der Suite auf einer Seite.
+    Gleichzeitig ist diese Datei das KLEINE Beispiel dafür, wie eine App die
+    Bausteine einbindet (das große Beispiel ist Monopoly):
+      1. CSS der Bausteine und des Menüknopfs einbinden
+      2. Skripte aus gemeinsam/ in dieser Reihenfolge laden, dann modul.js
+      3. Menüknopf einrichten
+      4. Bausteine benutzen: SUITE.Touch, SUITE.Sitzwahl, SUITE.Tastatur,
+         SUITE.Meldung, SUITE.Frage
+  -->
+  <link rel="stylesheet" href="../../gemeinsam/css/menueknopf.css">
+  <link rel="stylesheet" href="../../gemeinsam/css/bausteine.css">
+  <style>
+    html, body {
+      margin: 0; height: 100%; overflow: hidden;
+      background: radial-gradient(ellipse at center, #2d2a4a 0%, #15131f 75%);
+      color: #eee; font-family: "Segoe UI", Arial, sans-serif;
+      touch-action: none; user-select: none; -webkit-user-select: none;
+    }
+    /* Die Karte in der Mitte: lässt sich ziehen, drehen, vergrößern */
+    .karte {
+      position: fixed; left: 0; top: 0; width: 62vmin;
+      background: #fffdf5; color: #111; border-radius: 2vmin; padding: 2.4vmin;
+      box-shadow: 0 1vmin 4vmin rgba(0, 0, 0, .6); box-sizing: border-box;
+    }
+    .karte h1 { margin: 0 0 .4vmin; font-size: 3.4vmin; }
+    .karte p { margin: 0 0 1.6vmin; font-size: 2vmin; color: #555; line-height: 1.3; }
+    .karte .su-knopf { width: 100%; margin-top: 1.2vmin; box-sizing: border-box; }
+    .karte .zeile { display: flex; gap: 1.2vmin; margin-top: 1.2vmin; align-items: center; }
+    .karte .zeile .su-feld { flex: 1; }
+    .karte .zeile span { font-size: 2vmin; width: 12vmin; }
+    /* Nach der Sitzplatzwahl: eine kleine Karte vor jedem Spieler */
+    .spielerkarte {
+      position: fixed; left: 0; top: 0; width: 46vmin; box-sizing: border-box;
+      background: #fffdf5; color: #111; border-radius: 2vmin; padding: 1.6vmin;
+      border: .6vmin solid var(--sf); box-shadow: 0 0 3vmin var(--sf);
+      display: flex; flex-direction: column; gap: 1vmin;
+    }
+    .spielerkarte b { font-size: 3vmin; }
+    .spielerkarte .reihe { display: flex; gap: 1vmin; }
+    .spielerkarte .reihe .su-knopf { flex: 1; font-size: 2vmin; padding: 0 1vmin; }
+  </style>
+</head>
+<body>
+  <div class="karte" id="karte">
+    <h1>Baustein-Test</h1>
+    <p>Karte mit einem Finger ziehen (außen anfassen = drehen), mit zwei Fingern drehen und vergrößern.</p>
+    <div class="su-knopf haupt" data-aktion="sitzwahl">Sitzplatzwahl starten</div>
+    <div class="su-knopf zweit" data-aktion="meldung">Meldung hier zeigen</div>
+    <div class="su-knopf zweit" data-aktion="frage">Ja/Nein-Frage hier stellen</div>
+    <div class="zeile"><span>Text:</span><div id="feld-text"></div></div>
+    <div class="zeile"><span>Zahl:</span><div id="feld-zahl"></div></div>
+  </div>
+
+  <!-- Gemeinsame Bausteine (Reihenfolge wichtig: basis.js zuerst nach einstellungen.js) -->
+  <script src="../../gemeinsam/js/einstellungen.js"></script>
+  <script src="../../gemeinsam/js/basis.js"></script>
+  <script src="../../gemeinsam/js/gesten.js"></script>
+  <script src="../../gemeinsam/js/touch.js"></script>
+  <script src="../../gemeinsam/js/sitze.js"></script>
+  <script src="../../gemeinsam/js/meldung.js"></script>
+  <script src="../../gemeinsam/js/tastatur.js"></script>
+  <script src="../../gemeinsam/js/sitzwahl.js"></script>
+  <script src="../../gemeinsam/js/menueknopf.js"></script>
+  <script src="modul.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const S = window.SUITE;
+
+    // Mögliche Spielerfarben (die App legt sie fest)
+    const FARBEN = [
+      { id: 'rot', name: 'Rot', farbe: '#d62828' }, { id: 'blau', name: 'Blau', farbe: '#1d4ed8' },
+      { id: 'gruen', name: 'Grün', farbe: '#15803d' }, { id: 'gelb', name: 'Gelb', farbe: '#eab308' },
+      { id: 'lila', name: 'Lila', farbe: '#7e22ce' }, { id: 'tuerkis', name: 'Türkis', farbe: '#0891b2' }
+    ];
+
+    /* ---------- Karte in der Mitte: ziehen, drehen, vergrößern ---------- */
+    const karte = document.getElementById('karte');
+    const zieher = S.Touch.ziehen(karte, {
+      lage: { x: innerWidth / 2, y: innerHeight / 2, w: 0, s: 1 },
+      groesse: [0.6, 1.6],
+      nichtAuf: '.su-knopf, .su-feld'      // auf Knöpfen und Feldern nicht ziehen
+    });
+
+    // Eingabefelder: Antippen öffnet die eigene Bildschirmtastatur
+    S.Tastatur.max = 6;
+    S.Tastatur.feld(document.getElementById('feld-text'), { platzhalter: 'antippen …', max: 20, titel: 'Text' });
+    S.Tastatur.feld(document.getElementById('feld-zahl'), { platzhalter: 'antippen …', art: 'zahl', max: 6, titel: 'Zahl' });
+
+    // Mitte und Winkel der Karte → dort Meldung/Frage zeigen, gleich gedreht
+    const kartenOrt = () => { const l = zieher.lage; return { x: l.x, y: l.y, winkel: l.w }; };
+
+    /* ---------- Spielerkarten nach der Sitzplatzwahl ---------- */
+    let spielerkarten = [];
+    function spielerZeigen(spieler) {
+      spielerkarten.forEach(k => k.remove());
+      spielerkarten = spieler.map(sp => {
+        const el = document.createElement('div');
+        el.className = 'spielerkarte';
+        el.style.setProperty('--sf', sp.farbe);
+        el.dataset.sitz = sp.sitz;
+        el.innerHTML = `<b></b><div class="reihe">
+            <div class="su-knopf zweit" data-aktion="meldungSitz">Meldung</div>
+            <div class="su-knopf zweit" data-aktion="frageSitz">Frage</div>
+            <div class="su-knopf zweit" data-aktion="tastaturSitz">Tastatur</div></div>`;
+        el.querySelector('b').textContent = sp.name;    // textContent: Namen sind sicher
+        document.body.appendChild(el);
+        const p = S.Sitze.punkt(sp.sitz, innerWidth, innerHeight, 12 * S.vmin());
+        el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) rotate(${S.Sitze.sitz(sp.sitz).winkel}deg)`;
+        return el;
+      });
+    }
+
+    /* ---------- Knöpfe (gemeinsame Touch-Auswertung) ---------- */
+    S.Touch.tippen(document.body, {
+      auswahl: '[data-aktion]',
+      ausloesen: async (el) => {
+        const a = el.dataset.aktion;
+        const sitzEl = el.closest('[data-sitz]');           // Knopf auf einer Spielerkarte?
+        const sitz = sitzEl ? sitzEl.dataset.sitz : null;
+        if (a === 'sitzwahl') {
+          karte.style.display = 'none';
+          S.Sitzwahl.starten({
+            titel: 'Baustein-Test', min: 1, max: 6, farben: FARBEN, namen: true,
+            beiFertig: spieler => { karte.style.display = ''; spielerZeigen(spieler); },
+            beiAbbruch: () => { karte.style.display = ''; }
+          });
+        }
+        if (a === 'meldung') S.Meldung.zeigen('Diese Meldung ist zur Karte gedreht.', kartenOrt());
+        if (a === 'frage') {
+          const ja = await S.Frage.stellen('Gefällt dir die Frage?', kartenOrt(), { ja: 'Ja', nein: 'Nein' });
+          S.Meldung.zeigen(ja ? 'Antwort: Ja' : 'Antwort: Nein', kartenOrt(), ja ? 'ok' : 'fehler');
+        }
+        if (a === 'meldungSitz') S.Meldung.zeigen('Meldung nur für diesen Platz', { sitz });
+        if (a === 'frageSitz') {
+          const ja = await S.Frage.stellen('Spiel wirklich beenden? (nur ein Test)', { sitz }, { ja: 'Beenden', nein: 'Abbrechen', gefahr: true });
+          S.Meldung.zeigen(ja ? 'Beenden gewählt' : 'Abgebrochen', { sitz }, ja ? 'fehler' : 'ok');
+        }
+        if (a === 'tastaturSitz') {
+          S.Tastatur.oeffnen({ titel: 'Test', wo: { sitz }, beiFertig: t => { if (t) S.Meldung.zeigen('Getippt: ' + t, { sitz }); } });
+        }
+      }
+    });
+
+    S.Menueknopf.einrichten({ modul: 'bausteintest', schliessen: true });
+  })();
+  </script>
+</body>
+</html>

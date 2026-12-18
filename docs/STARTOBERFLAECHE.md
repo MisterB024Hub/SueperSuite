@@ -56,7 +56,7 @@ Jede App legt in ihrer `modul.js` fest, wie sie sich öffnet (`oeffnen`):
 | Ball | Art | Inhalt |
 |---|---|---|
 | Spiele | Ordner | Monopoly, Schach, Tischkicker |
-| Werkzeuge | Ordner | Touch-Test (für alle sichtbar – vom Nutzer so entschieden) |
+| Werkzeuge | Ordner | Touch-Test, Baustein-Test (für alle sichtbar – vom Nutzer so entschieden) |
 | Uhr · Timer | App (Fenster) | Uhrzeit mit Datum; Timer mit Schnellwahl, ±1 Min, Start/Pause, Piepen am Ende |
 | Whiteboard | Platzhalter | „kommt bald“ |
 | Info | Platzhalter | „kommt bald“ |
@@ -96,7 +96,6 @@ start/
   css/start.css            Aussehen (Bälle, Fenster, Kacheln, Meldungen, Admin)
   js/konfiguration.js      WAS auf der Startoberfläche liegt (Module, Bälle, Ordner)
   js/physik.js             Ballphysik – ohne Anzeige, mit Node getestet
-  js/gesten.js             Rechnen für Fenstergesten – ohne Anzeige, mit Node getestet
   js/baelle.js             Bälle anzeigen
   js/fenster.js            Fenster (Ordner, kleine Apps, Platzhalter)
   js/admin.js              Admin-Bereich
@@ -106,7 +105,15 @@ gemeinsam/                 für ALLE Seiten
   js/einstellungen.js      Einstellungen prüfen/reparieren – ohne Anzeige, mit Node getestet
   js/basis.js              window.SUITE: esc(), Speicher (Präfix suite.), Navigation,
                            Module, Hauptlautstärke, Ruhe erkennen, Fehlerprotokoll
+  js/gesten.js             Rechnen für Fenstergesten – ohne Anzeige, mit Node getestet
+  js/touch.js              Tippen und Ziehen/Drehen/Vergrößern mit mehreren Fingern
+  js/sitze.js              6 Sitzplätze und Sitzwahl-Logik – ohne Anzeige, mit Node getestet
+  js/meldung.js            gedrehte Meldungen (SUITE.Meldung) und Ja/Nein-Fragen (SUITE.Frage)
+  js/tastatur.js           Bildschirmtastatur (SUITE.Tastatur), Logik mit Node getestet
+  js/sitzwahl.js           Sitzplatzwahl vor einem Spiel (SUITE.Sitzwahl)
+  css/bausteine.css        Aussehen von Knöpfen, Meldungen, Tastatur, Sitzwahl
   js/menueknopf.js, css/menueknopf.css   Menüknopf und Rundmenü
+werkzeuge/bausteintest/    kleines Beispiel für alle Bausteine (zum Ausprobieren am Tisch)
 apps/uhr/                  modul.js, uhr.js, uhr.css (kleine App im Fenster)
 ```
 
@@ -127,11 +134,21 @@ Suite beginnen mit `suite.` (`suite.einstellungen`, `suite.fehler`). Ältere Sch
 3. In der HTML-Datei einbinden (Pfade relativ):
    ```html
    <link rel="stylesheet" href="../../gemeinsam/css/menueknopf.css">
+   <link rel="stylesheet" href="../../gemeinsam/css/bausteine.css">
    <script src="../../gemeinsam/js/einstellungen.js"></script>
    <script src="../../gemeinsam/js/basis.js"></script>
+   <script src="../../gemeinsam/js/gesten.js"></script>
+   <script src="../../gemeinsam/js/touch.js"></script>
+   <script src="../../gemeinsam/js/sitze.js"></script>
+   <script src="../../gemeinsam/js/meldung.js"></script>
+   <script src="../../gemeinsam/js/tastatur.js"></script>
+   <script src="../../gemeinsam/js/sitzwahl.js"></script>
    <script src="../../gemeinsam/js/menueknopf.js"></script>
    <script src="modul.js"></script>
    ```
+   Wer nur den Menüknopf braucht, kann die Bausteine dazwischen weglassen (die Reihenfolge
+   der übrigen bleibt). Wie man sie benutzt, zeigt `werkzeuge/bausteintest/bausteintest.html`
+   (klein) und `spiele/monopoly/` (groß: Sitzwahl, Namen, gedrehte Bereiche).
    und am Ende: `SUITE.Menueknopf.einrichten({ modul: 'memory', schliessen: true, nachfrage: true });`
 4. In `start/js/konfiguration.js` den Ordner in `module` eintragen und die ID in einen
    Ordner-Ball (z. B. `spiele`) oder als eigenen Ball.

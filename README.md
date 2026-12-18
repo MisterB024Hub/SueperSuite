@@ -7,12 +7,14 @@ Alles läuft offline im Browser (Chrome-Kiosk-Modus) – ohne Lizenzkosten, ohne
 
 | Was | Ordner | Stand |
 |---|---|---|
-| **Monopoly** für 2–4 Spieler, rundum am Tisch | `spiele/monopoly/` | spielbar, getestet |
+| **Monopoly** für 2–6 Spieler, rundum am Tisch, mit Sitzwahl und Namen | `spiele/monopoly/` | 2.0.0, spielbar, getestet |
 | **Schach** in 3D für 2 Spieler an den Längsseiten, mit Schachuhr (von Niko) | `spiele/schach/` | spielbar, offline |
 | **Tischkicker** für 1 gegen 1 oder 2 gegen 2, Rot unten gegen Blau oben (von Niko) | `spiele/kicker/` | spielbar, offline |
-| **Startoberfläche**: treibende Bälle, Ordner als Fenster, Menüknopf, Admin-Bereich | `start.html`, `start/` | erste Version 1.0.0 |
+| **Startoberfläche**: treibende Bälle, Ordner als Fenster, Menüknopf, Admin-Bereich | `start.html`, `start/` | 1.0.1 |
+| **Gemeinsame Bausteine**: Touch, Bildschirmtastatur, gedrehte Meldungen/Fragen, Sitzwahl (6 Plätze), Menüknopf | `gemeinsam/` | 1.1.0 |
 | **Uhr · Timer** (läuft als Fenster auf der Startoberfläche) | `apps/uhr/` | 1.0.0 |
 | **Touch-Test** (wie viele Finger erkennt der Tisch?) | `werkzeuge/touchtest/` | fertig |
+| **Baustein-Test** (Tastatur, Meldungen, Sitzwahl zum Ausprobieren; kleines Beispiel) | `werkzeuge/bausteintest/` | 1.0.0 |
 
 Die Versionsnummern aller Module stehen in der jeweiligen `modul.js` und im Admin-Bereich.
 Geplant: Whiteboard, Info-Anwendung → `docs/OFFENE-PUNKTE.md`.
@@ -34,6 +36,7 @@ Ton, Lautstärke, Hilfe, in Apps „Schließen“ (zurück zur Startoberfläche)
 
 ## Monopoly – Funktionen
 - Klassischer Look, Standard-Preise/-Mieten, Startgeld 1500 €, Beispiel-Straßennamen
+- 6 Sitzplätze (lange Seiten je 2, kurze je 1), Sitzwahl mit Farbe und Namen über die Bildschirmtastatur
 - Würfel in der Mitte drehen sich zum Spieler am Zug; jeder hat seinen Bereich an der Tischkante
 - Kaufen, Versteigern (gleichzeitiges Bieten), Häuser/Hotels, Hypotheken, Handel mit Gegenangebot,
   Gefängnis, Karten, Schulden, Bankrott

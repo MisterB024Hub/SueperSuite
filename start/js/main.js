@@ -83,20 +83,11 @@
 
   /* ======================= Kurze Meldungen =======================
      Erscheinen nahe (x, y) und sind zur nächsten Tischkante gedreht,
-     damit die Person, die etwas angetippt hat, sie lesen kann. */
+     damit die Person, die etwas angetippt hat, sie lesen kann.
+     Seit 1.0.1 über den gemeinsamen Baustein SUITE.Meldung. */
   function meldung(text, x, y) {
-    if (x === undefined) { x = window.innerWidth / 2; y = window.innerHeight * 0.85; }
-    const el = document.createElement('div');
-    el.className = 'meldung';
-    el.textContent = text;
-    document.getElementById('ebene-meldungen').appendChild(el);
-    const w = SUITE.Gesten.kantenWinkel(x, y, window.innerWidth, window.innerHeight);
-    // 12 vmin von der Kante weg zur Bildschirmmitte hin, damit sie nicht am Rand klebt
-    const px = Math.min(Math.max(x, 32 * SUITE.vmin()), window.innerWidth - 32 * SUITE.vmin());
-    const py = Math.min(Math.max(y, 12 * SUITE.vmin()), window.innerHeight - 12 * SUITE.vmin());
-    el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -50%) rotate(${w}deg)`;
-    requestAnimationFrame(() => el.classList.add('zeigen'));
-    setTimeout(() => { el.classList.remove('zeigen'); setTimeout(() => el.remove(), 300); }, 2600);
+    // gemeinsamer Baustein (gemeinsam/js/meldung.js); ohne Ort: unten in der Mitte
+    SUITE.Meldung.zeigen(text, x === undefined ? null : { x, y });
   }
   Start.meldung = meldung;
 

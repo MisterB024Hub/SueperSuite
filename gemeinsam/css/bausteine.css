@@ -1,0 +1,129 @@
+/* =====================================================================
+   bausteine.css – Aussehen der gemeinsamen Bausteine
+   ---------------------------------------------------------------------
+   Gehört zu gemeinsam/js/meldung.js, tastatur.js und sitzwahl.js.
+   Alle Klassen beginnen mit "su-" (Suite), damit sie nicht mit den
+   Klassen einer App kollidieren. Größen in vmin (1 % der kürzeren
+   Bildschirmseite) → passt auf jeder Auflösung, auch in 4K.
+
+   Drehung und Lage setzt das JavaScript über "transform"; deshalb haben
+   alle gedrehten Teile left:0; top:0 und position:fixed.
+
+   Schichten (z-index), von unten nach oben:
+     App  <  Sitzwahl 5000  <  Meldung/Frage 90000  <  Tastatur 95000
+          <  Menüknopf 100000 (menueknopf.css)
+   ===================================================================== */
+
+/* ---------- Knöpfe (für Frage und Sitzwahl) ---------- */
+.su-knopf {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 6vmin; padding: 0 2.4vmin; border-radius: 1.4vmin;
+  font: 800 2.4vmin "Segoe UI", Arial, sans-serif;
+  background: #1f6f43; color: #fff;
+  box-shadow: 0 .4vmin 0 rgba(0, 0, 0, .35);
+  user-select: none; -webkit-user-select: none; touch-action: none;
+}
+.su-knopf.zweit { background: #e6e0cc; color: #222; }
+.su-knopf.gefahr { background: #b42318; }
+.su-knopf.aus { background: #cfcabb; color: #7d786a; box-shadow: none; }
+.su-knopf.gedrueckt { transform: translateY(.3vmin); filter: brightness(.85); box-shadow: none; }
+
+/* ---------- Meldung ---------- */
+.su-meldung {
+  position: fixed; left: 0; top: 0; z-index: 90000;
+  max-width: 60vmin; padding: 1.4vmin 2.6vmin; border-radius: 3vmin;
+  background: rgba(0, 0, 0, .85); color: #fff; text-align: center;
+  font: 600 2.2vmin "Segoe UI", Arial, sans-serif;
+  pointer-events: none; opacity: 0; transition: opacity .25s;
+}
+.su-meldung.ok { background: rgba(31, 111, 67, .95); }
+.su-meldung.fehler { background: rgba(180, 35, 24, .95); }
+.su-meldung.zeigen { opacity: 1; }
+
+/* ---------- Ja/Nein-Frage ---------- */
+.su-frage {
+  position: fixed; left: 0; top: 0; z-index: 90001;
+  width: 52vmin; padding: 2.4vmin; border-radius: 2vmin;
+  background: #fffdf5; color: #111; box-shadow: 0 1vmin 4vmin rgba(0, 0, 0, .6);
+  font: 600 2.4vmin "Segoe UI", Arial, sans-serif; text-align: center;
+  opacity: 0; transition: opacity .2s; touch-action: none;
+}
+.su-frage.zeigen { opacity: 1; }
+.su-frage p { margin: 0 0 2vmin; line-height: 1.3; }
+.su-frage-knoepfe { display: flex; gap: 1.6vmin; }
+.su-frage-knoepfe .su-knopf { flex: 1; }
+
+/* ---------- Eingabefeld (ein <div>, kein echtes <input>) ---------- */
+.su-feld {
+  display: flex; align-items: center; min-height: 5.4vmin; padding: 0 1.6vmin;
+  border-radius: 1vmin; background: #fff; color: #111; border: .3vmin solid #bbb;
+  font: 700 2.6vmin "Segoe UI", Arial, sans-serif;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; touch-action: none;
+}
+.su-feld.leer { color: #8a8576; font-weight: 600; }
+.su-feld.aktiv { border-color: #1f6f43; box-shadow: 0 0 0 .4vmin rgba(31, 111, 67, .35); }
+
+/* ---------- Bildschirmtastatur ---------- */
+.su-tastatur {
+  position: fixed; left: 0; top: 0; z-index: 95000;
+  width: 52vmin; padding: 1vmin; border-radius: 1.6vmin;
+  background: #22303c; box-shadow: 0 1vmin 4vmin rgba(0, 0, 0, .65);
+  font-family: "Segoe UI", Arial, sans-serif;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  opacity: 0; transition: opacity .15s;
+}
+.su-tastatur.zahl { width: 26vmin; }
+.su-tastatur.zeigen { opacity: 1; }
+.su-tt-kopf {
+  display: flex; align-items: baseline; gap: 1.4vmin;
+  background: #fff; border-radius: .8vmin; padding: .5vmin 1.2vmin; margin-bottom: .6vmin; min-height: 4.2vmin;
+}
+.su-tt-titel { color: #7d786a; font-size: 1.6vmin; font-weight: 600; flex: none; }
+.su-tt-text { color: #111; font-size: 2.6vmin; font-weight: 700; white-space: pre; overflow: hidden; flex: 1; }
+.su-tt-text::after { content: "|"; color: #1f6f43; animation: su-blinken 1s steps(1) infinite; }
+@keyframes su-blinken { 50% { opacity: 0; } }
+.su-tt-reihe { display: flex; gap: .55vmin; margin-top: .55vmin; }
+.su-taste {
+  flex: 1 1 0; height: 4.6vmin; border-radius: .8vmin;
+  display: flex; align-items: center; justify-content: center;
+  background: #f1efe7; color: #111; font-size: 2.5vmin; font-weight: 700;
+  box-shadow: 0 .35vmin 0 rgba(0, 0, 0, .45);
+}
+.su-taste.sonder { background: #a9b6c2; font-size: 1.9vmin; }
+.su-taste.fertig { background: #1f6f43; color: #fff; }
+.su-taste.umschalt.an { background: #fff; outline: .35vmin solid #1f6f43; }
+.su-taste.gedrueckt { transform: translateY(.3vmin); box-shadow: none; filter: brightness(.85); }
+
+/* ---------- Sitzplatzwahl ---------- */
+.su-sitzwahl {
+  position: fixed; inset: 0; z-index: 5000;
+  background: rgba(0, 0, 0, .45);
+  font-family: "Segoe UI", Arial, sans-serif; touch-action: none;
+  user-select: none; -webkit-user-select: none;
+}
+.su-sw-mitte {
+  position: fixed; left: 0; top: 0; width: 56vmin; padding: 1.8vmin 2.4vmin;
+  border-radius: 2vmin; background: #fffdf5; color: #111; text-align: center;
+  box-shadow: 0 1vmin 3vmin rgba(0, 0, 0, .5);
+}
+.su-sw-mitte b { display: block; font-size: 3.4vmin; }
+.su-sw-mitte p { margin: .8vmin 0 1.4vmin; font-size: 2.1vmin; line-height: 1.3; }
+.su-sw-platz {
+  position: fixed; left: 0; top: 0; box-sizing: border-box;
+  border-radius: 2vmin; padding: 1.6vmin;
+  display: flex; flex-direction: column; justify-content: center; gap: 1.4vmin;
+}
+.su-sw-platz.frei { border: .5vmin dashed rgba(255, 255, 255, .75); background: rgba(255, 255, 255, .12); }
+.su-sw-platz.voll { opacity: .5; }
+.su-sw-platz.belegt { border: .6vmin solid var(--sf); background: #fffdf5; box-shadow: 0 0 3vmin var(--sf); }
+.su-sw-mit { flex: 1; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 4vmin; font-weight: 800; }
+.su-sw-info { color: #fff; font-size: 2.4vmin; text-align: center; }
+.su-sw-zeile { display: flex; align-items: center; gap: 1.4vmin; }
+.su-sw-farbe {
+  flex: none; width: 7vmin; height: 7vmin; border-radius: 50%;
+  background: var(--sf); border: .5vmin solid #fff; box-shadow: 0 0 0 .25vmin #000;
+}
+.su-sw-name { flex: 1; min-width: 0; }
+.su-sw-fname { flex: 1; font-size: 3vmin; font-weight: 800; color: #111; }
+.su-sw-weg { flex: none; width: 7vmin; padding: 0; font-size: 3vmin; }
+.su-sw-los { min-height: 7vmin; font-size: 2.8vmin; }

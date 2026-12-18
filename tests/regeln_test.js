@@ -10,7 +10,7 @@ let ok = 0, nok = 0;
 function check(name, bed, info) { if (bed) ok++; else { nok++; console.log('✗', name, info !== undefined ? JSON.stringify(info) : ''); } }
 
 function neu(einst, n) {
-  const t = D.spielerVorlagen.slice(0, n || 2).map((v, k) => ({ id: v.id, name: v.name, farbe: v.farbe, sitz: ['unten', 'oben', 'links', 'rechts'][k] }));
+  const t = D.spielerVorlagen.slice(0, n || 2).map((v, k) => ({ id: v.id, name: v.name, farbe: v.farbe, sitz: ['unten-links', 'oben-rechts', 'links', 'rechts', 'unten-rechts', 'oben-links'][k] }));
   const sp = Spiel.neu(Object.assign({ versteigerung: true }, einst || {}), t);
   sp.wuerfe = [];
   sp.zufall = () => { const d = sp.wuerfe.shift(); if (d === undefined) throw new Error('Kein Wurf vorbereitet'); return (d - 1) / 6 + 0.01; };
@@ -231,6 +231,34 @@ const geld = (sp, i) => sp.z.spieler[i].geld;
   const sp = neu(); wurf(sp, 0, 1, 2);
   const sp2 = Spiel.laden(JSON.stringify(sp.z));
   check('Laden ok', JSON.stringify(sp2.z) === JSON.stringify(sp.z));
+}
+
+// 16) 2 bis 6 Spieler, Prüfung von Name, Farbe und Sitzplatz
+{
+  check('6 Spieler möglich', neu({}, 6).z.spieler.length === 6);
+  const t7 = D.spielerVorlagen.concat([{ id: 'x', name: 'X', farbe: '#000000' }])
+    .map((v, k) => ({ id: v.id, name: v.name, farbe: v.farbe, sitz: 's' + 'abcdefg'[k] }));
+  let abgelehnt = false;
+  try { Spiel.neu({}, t7); } catch (e) { abgelehnt = true; }
+  check('7 Spieler abgelehnt', abgelehnt);
+  const zwei = (a, b) => [Object.assign({ id: 'a', name: 'A', farbe: '#111111', sitz: 'links' }, a),
+                          Object.assign({ id: 'b', name: 'B', farbe: '#222222', sitz: 'rechts' }, b)];
+  const wirft = t => { try { Spiel.neu({}, t); return false; } catch (e) { return true; } };
+  check('gleicher Sitz abgelehnt', wirft(zwei({}, { sitz: 'links' })));
+  check('Farbe mit HTML abgelehnt', wirft(zwei({ farbe: 'red"><b>' }, {})));
+  check('leerer Name abgelehnt', wirft(zwei({ name: '  ' }, {})));
+  check('eigener Name mit Umlaut ok', !wirft(zwei({ name: 'Jürgen <3' }, {})));
+  // Laden prüft dasselbe: manipulierte Farbe im Speicher → abgelehnt
+  const sp = neu({}, 3);
+  const roh = JSON.parse(JSON.stringify(sp.z));
+  roh.spieler[1].farbe = 'url(javascript:alert(1))';
+  let ladeFehler = false;
+  try { Spiel.laden(roh); } catch (e) { ladeFehler = true; }
+  check('manipulierte Farbe beim Laden abgelehnt', ladeFehler);
+  const alt = JSON.parse(JSON.stringify(sp.z)); alt.version = 1;
+  let altFehler = false;
+  try { Spiel.laden(alt); } catch (e) { altFehler = true; }
+  check('alter Spielstand (Version 1) abgelehnt', altFehler);
 }
 
 console.log(`Regeltests: ${ok} bestanden, ${nok} fehlgeschlagen`);
