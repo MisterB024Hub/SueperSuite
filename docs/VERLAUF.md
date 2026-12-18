@@ -169,3 +169,21 @@ Architektur und Qualität:
   zur Kante je App einstellbar.
 - Neue Tests: `tests/start_logik_test.js` (111 Prüfungen), `tests/ui_start_test.py`
   (38 Prüfungen mit echten Touch-Ereignissen). Noch nicht auf dem echten Tisch getestet.
+
+## 15. Grundgerüst Teil 2 (18.12.2026)
+- Nutzer gab die Punkte 1–5 frei: eigene Bildschirmtastatur (ohne @, je Spieler eine),
+  gemeinsame Touch-Auswertung, gedrehte Meldungen und Ja/Nein-Fragen, Sitzplatzwahl mit
+  6 Plätzen (lange Seiten je 2, kurze je 1) und Monopoly als großes Beispiel umgebaut
+  (2–6 Spieler). Statt einer leeren Vorlage: Baustein-Test im Ordner Werkzeuge.
+- Gebaut: `gemeinsam/` 1.1.0 (`touch.js`, `sitze.js`, `meldung.js`, `tastatur.js`,
+  `sitzwahl.js`, `css/bausteine.css`, `gesten.js` aus `start/` hierher verschoben),
+  Startoberfläche 1.0.1 (nutzt die gemeinsamen Meldungen), Monopoly 2.0.0 (Sitzwahl, Namen,
+  2–6 Spieler, zwei neue Farben Lila/Türkis, Spielstand-Version 2 – alte Spielstände passen
+  nicht mehr), `werkzeuge/bausteintest/` 1.0.0.
+- Beim Testen gefunden und behoben: Sechs Tastaturen überlappten sich in den Ecken → kleiner und
+  an den langen Seiten zur Mitte gerückt. Monopoly-Spielerbereiche bei zwei Spielern an einer
+  Seite zu eng → kompakte halbe Bereiche, Dialoge zur Brettmitte verankert. Meldungen lagen auf
+  dem Spielerbereich → weiter zur Tischmitte gerückt.
+- Tests: 61 Regeltests, 1500 Zufallspartien mit 2–6 Spielern, 148 Logikprüfungen der
+  Startoberfläche/Bausteine, Browsertests (Monopoly 5, Startoberfläche 47) alle bestanden.
+  Noch nicht auf dem echten Tisch getestet.

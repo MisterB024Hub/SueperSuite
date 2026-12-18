@@ -9,7 +9,7 @@
 
    Fenster kollidieren mit nichts. Man kann sie mit einem Finger ziehen
    (dreht sich mit wie ein Blatt Papier) und mit zwei Fingern verschieben,
-   drehen und vergrößern – gerechnet wird das in gesten.js.
+   drehen und vergrößern – gerechnet wird das in gemeinsam/js/gesten.js.
 
    Jedes Fenster-Element trägt seine Lage in el._lage = { x, y, w, s, max }.
 

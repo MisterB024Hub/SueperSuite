@@ -1,7 +1,11 @@
 /* =====================================================================
-   gesten.js – Rechnen für Fenster-Gesten (ohne Anzeige, mit Node testbar)
+   gesten.js – Rechnen für Gesten (ohne Anzeige, mit Node testbar)
    ---------------------------------------------------------------------
-   Ein Fenster (Ordner oder kleine App) hat eine Lage:
+   Gemeinsamer Baustein: genutzt von der Startoberfläche (Fenster) und von
+   SUITE.Touch.ziehen (touch.js) – also von jeder App, die etwas mit den
+   Fingern verschieben, drehen oder vergrößern lässt.
+
+   Ein Fenster (oder ein anderes verschiebbares Element) hat eine Lage:
      { x, y,   Mitte in Pixeln
        w,      Drehwinkel in Grad (0 = lesbar von der unteren Tischkante)
        s }     Größe als Faktor (1 = normal)
@@ -16,7 +20,9 @@
   'use strict';
   const SUITE = window.SUITE = window.SUITE || {};
 
-  const GROESSE_MIN = 0.6, GROESSE_MAX = 1.6;   // "nicht zu groß": Fenster bleibt ein Fenster
+  // Standardgrenzen für die Größe: "nicht zu groß", ein Fenster bleibt ein Fenster.
+  // zweiFinger/eckeZiehen nehmen auf Wunsch eigene Grenzen (min, max).
+  const GROESSE_MIN = 0.6, GROESSE_MAX = 1.6;
 
   const begrenzt = (wert, min, max) => Math.min(max, Math.max(min, wert));
 
@@ -45,14 +51,14 @@
      Verschiebung = Bewegung der Mitte zwischen den Fingern,
      Drehung = Änderung des Winkels der Verbindungslinie,
      Größe = Änderung des Fingerabstands. */
-  function zweiFinger(start, a0, b0, a1, b1) {
+  function zweiFinger(start, a0, b0, a1, b1, min, max) {
     const w0 = Math.atan2(b0.y - a0.y, b0.x - a0.x), w1 = Math.atan2(b1.y - a1.y, b1.x - a1.x);
     const d0 = Math.hypot(b0.x - a0.x, b0.y - a0.y), d1 = Math.hypot(b1.x - a1.x, b1.y - a1.y);
     return {
       x: start.x + ((a1.x + b1.x) - (a0.x + b0.x)) / 2,
       y: start.y + ((a1.y + b1.y) - (a0.y + b0.y)) / 2,
       w: normWinkel(start.w + (w1 - w0) * 180 / Math.PI),
-      s: begrenzt(start.s * d1 / Math.max(1, d0), GROESSE_MIN, GROESSE_MAX)
+      s: begrenzt(start.s * d1 / Math.max(1, d0), min || GROESSE_MIN, max || GROESSE_MAX)
     };
   }
 
@@ -81,9 +87,9 @@
 
   /* Größe über die Ecke ändern (mit der Maus): Abstand des Mauszeigers zur
      Fenstermitte vorher/nachher. */
-  function eckeZiehen(start, a0, a1) {
+  function eckeZiehen(start, a0, a1, min, max) {
     const d0 = Math.hypot(a0.x - start.x, a0.y - start.y), d1 = Math.hypot(a1.x - start.x, a1.y - start.y);
-    return Object.assign({}, start, { s: begrenzt(start.s * d1 / Math.max(1, d0), GROESSE_MIN, GROESSE_MAX) });
+    return Object.assign({}, start, { s: begrenzt(start.s * d1 / Math.max(1, d0), min || GROESSE_MIN, max || GROESSE_MAX) });
   }
 
   // Die Fenstermitte bleibt immer auf dem Bildschirm

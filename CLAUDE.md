@@ -69,6 +69,14 @@ Damit man im Admin-Bereich sieht, ob auf dem Tisch wirklich die richtige Version
 - **Gemeinsame Bausteine** aus `gemeinsam/` nutzen statt kopieren: `SUITE.esc()`, Speicher mit
   Präfix `suite.`, Navigation (`SUITE.zurueckZurStart()`), Hauptlautstärke, Menüknopf.
   Jede Vollbild-App bindet den Menüknopf ein (Beispiel: Ende von `spiele/kicker/kicker.html`).
+  Weitere Bausteine (seit 18.12.): `SUITE.Touch` (Tippen/Ziehen mit mehreren Fingern),
+  `SUITE.Meldung`/`SUITE.Frage` (zum Spieler gedrehte Meldungen und Ja/Nein-Fragen),
+  `SUITE.Tastatur` (eigene Bildschirmtastatur, keine echten Eingabefelder), `SUITE.Sitze` und
+  `SUITE.Sitzwahl` (6 Sitzplätze: lange Seiten je 2, kurze je 1).
+  **Kleines Beispiel** für alle Bausteine: `werkzeuge/bausteintest/bausteintest.html`.
+  **Großes Beispiel** (Spiel mit Sitzwahl, Namen, Speichern, Tests): `spiele/monopoly/`.
+  Reihenfolge der Skripte: einstellungen, basis, gesten, touch, sitze, meldung, tastatur,
+  sitzwahl, menueknopf, dann `modul.js` (siehe `docs/STARTOBERFLAECHE.md`, Abschnitt 8).
 - **Logik und Anzeige trennen**: `logik.js` kennt kein DOM und ist mit Node testbar.
 - **Touch**: eigene Auswertung über `pointerdown`/`pointerup` (nicht `click`), damit
   mehrere Finger gleichzeitig funktionieren. `touch-action: none` global,
@@ -81,7 +89,7 @@ Damit man im Admin-Bereich sieht, ob auf dem Tisch wirklich die richtige Version
 
 ## Tests (nach JEDER Änderung an Monopoly ausführen)
 ```
-node tests/regeln_test.js      # 55 gezielte Regeltests
+node tests/regeln_test.js      # 61 gezielte Regeltests
 node tests/logik_test.js       # 1500 Zufallspartien mit Invarianten-Prüfung
 python tests/ui_funktionstest.py   # Multitouch, Speichern, 4K-Bild (Playwright)
 python tests/ui_dauertest.py       # tausende zufällige Klicks über die Oberfläche
@@ -90,7 +98,7 @@ Details: `tests/LIESMICH.md`. Neue Regeln → neue Tests in `regeln_test.js`.
 
 Nach Änderungen an Startoberfläche, `gemeinsam/` oder der Einbindung einer App:
 ```
-node tests/start_logik_test.js     # Einstellungen, Ballphysik, Fenstergesten, Timer
+node tests/start_logik_test.js     # Einstellungen, Ballphysik, Gesten, Timer, Sitze, Tastatur
 python tests/ui_start_test.py      # Startoberfläche, Menüknopf, Admin, alle Apps (Playwright)
 ```
 
@@ -98,7 +106,7 @@ python tests/ui_start_test.py      # Startoberfläche, Menüknopf, Admin, alle A
 ```
 start.html         Startoberfläche – diese Seite startet der Kiosk
 start/             Startoberfläche: Bälle, Fenster, Admin-Bereich, konfiguration.js
-gemeinsam/         gemeinsame Bausteine aller Seiten (basis.js, einstellungen.js, Menüknopf)
+gemeinsam/         gemeinsame Bausteine aller Seiten (basis, Touch, Meldung, Tastatur, Sitzwahl, Menüknopf)
 spiele/monopoly/   Monopoly (fertige Basis, siehe spiele/monopoly/LIESMICH.txt)
 spiele/schach/     3D-Schach (von Niko), spiele/kicker/ Tischkicker (von Niko)
 apps/uhr/          Uhr · Timer (kleine App, läuft als Fenster auf der Startoberfläche)

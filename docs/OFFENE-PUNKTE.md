@@ -4,7 +4,7 @@ Reihenfolge = Vorschlag. Vor jeder Umsetzung: Vorschlag machen, Freigabe abwarte
 Wer an einem Punkt arbeitet, schreibt dahinter **[in Arbeit: Name]** (siehe `CLAUDE.md`,
 „Zusammenarbeit und Git“), damit nicht zwei Chats dasselbe anfassen.
 
-## Fahrplan Startoberfläche (Stand 17.12.)
+## Fahrplan Startoberfläche (Stand 18.12.)
 1. [ ] **Vorab-Test am Tisch** nach `docs/KIOSK.md`, Schritt 1 (Nutzer): Startet Edge-Kiosk eine
        `file://`-Seite? Bleibt der Monopoly-Spielstand nach Neustart erhalten? Ergebnis in die
        Tabelle in `docs/KIOSK.md` → danach Entscheidung Variante A/B bzw. lokaler Server.
@@ -109,11 +109,14 @@ Fragen 1–9, 11, 13 → ENTSCHEIDUNGEN Nr. 11, 16, 19–28. Noch offen, aber er
 ## Weitere Anwendungen
 - [x] **Uhr · Timer** 1.0.0 (17.12.): Fenster auf der Startoberfläche, maximierbar.
 - [ ] Uhr · Timer: optional Stoppuhr, mehrere Timer, eigener Signalton wählbar.
-- [ ] **Grundgerüst Teil 2** **[in Arbeit: MisterB024Hub]** – gemeinsame Bausteine
-      Bildschirmtastatur (zum Spieler gedreht), Touch-Auswertung, Meldungen/Ja-Nein-Fragen,
-      Sitzplatzwahl (6 Plätze: lange Seiten je 2, kurze je 1); Monopoly darauf umgebaut
-      (2–6 Spieler); Baustein-Test im Ordner Werkzeuge. Betrifft `gemeinsam/`, `start/`,
-      `spiele/monopoly/`, `werkzeuge/`.
+- [x] **Grundgerüst Teil 2** (18.12.): gemeinsame Bausteine 1.1.0 – Bildschirmtastatur,
+      Touch-Auswertung, Meldungen/Ja-Nein-Fragen, Sitzplatzwahl (6 Plätze); Monopoly 2.0.0
+      mit 2–6 Spielern und Namen; Baustein-Test 1.0.0 im Ordner Werkzeuge; Startoberfläche 1.0.1.
+- [ ] **Bausteine am Tisch prüfen** mit dem Baustein-Test (Werkzeuge): Tastaturgröße und
+      -lage an allen 6 Plätzen, mehrere Tastaturen gleichzeitig, Lesbarkeit gedrehter
+      Meldungen, Sitzwahl mit 6 Personen; Monopoly mit 5–6 Spielern (halbe Spielerbereiche).
+- [ ] **Schach und Kicker auf die gemeinsame Sitzwahl** umstellen – nur mit Niko absprechen.
+- [ ] Bildschirmtastatur später evtl. mit @ und Sonderzeichen (Nutzer: „erstmal kein @“).
 - [x] **Tischkicker** von Niko aufgenommen (17.12.): `spiele/kicker/kicker.html`, Version 1.0.0.
       Canvas, Multitouch (jeder Finger steuert eine Stange), ohne Bibliotheken, läuft offline.
 - [ ] **Whiteboard** (Canvas, mehrere Finger gleichzeitig zeichnen).

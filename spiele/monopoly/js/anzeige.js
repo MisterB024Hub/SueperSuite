@@ -7,8 +7,12 @@
    - Jeder Spieler hat einen "Sitz" an seiner Tischkante. Der Sitz ist
      ein gedrehter Rahmen; alles darin ist automatisch zum Spieler hin
      ausgerichtet. Das Brett selbst wird nie gedreht.
-   - Touch: Wir werten pointerdown/pointerup selbst aus. So funktionieren
-     mehrere Finger gleichzeitig (z. B. Bieten in der Versteigerung).
+     Es gibt 6 Sitze (gemeinsam/js/sitze.js): an den langen Seiten je zwei,
+     an den kurzen je einer. Sitzen an einer langen Seite zwei Spieler,
+     teilen sie sich die Kante ("halb"); sonst bekommt einer die ganze Kante.
+   - Touch: gemeinsamer Baustein SUITE.Touch.tippen (gemeinsam/js/touch.js).
+     So funktionieren mehrere Finger gleichzeitig (z. B. Bieten in der
+     Versteigerung).
    ===================================================================== */
 (function () {
   'use strict';
@@ -16,8 +20,11 @@
   const MONO = window.MONO;
   const D = MONO.DATEN, PH = MONO.PHASE, H = MONO.hilfe, BANK = MONO.BANK;
   const W = D.regeln.waehrung;
-  const SITZE = ['unten', 'links', 'oben', 'rechts'];           // im Uhrzeigersinn
-  const WINKEL = { unten: 0, links: 90, oben: 180, rechts: -90 };
+  // Sitzplätze aus dem gemeinsamen Baustein (im Uhrzeigersinn) und ihre Drehwinkel
+  const SITZE = SUITE.Sitze.ids();
+  const WINKEL = {};
+  SUITE.Sitze.LISTE.forEach(s => { WINKEL[s.id] = s.winkel; });
+  const istOU = id => { const k = SUITE.Sitze.sitz(id).kante; return k === 'unten' || k === 'oben'; };
   const DUNKLE_GRUPPEN = ['braun', 'pink', 'rot', 'gruen', 'dunkelblau'];
 
   /* ---------- kleine Helfer ---------- */
@@ -68,12 +75,15 @@
   }
   function seite(i) { return i < 10 ? 'unten' : i < 20 ? 'links' : i < 30 ? 'oben' : 'rechts'; }
 
-  /** Mittelpunkt für Spielfigur k auf Feld i, in % (x, y) */
+  /** Mittelpunkt für Spielfigur k (0–5) auf Feld i, in % (x, y).
+      Bis zu 6 Figuren stehen in einem kleinen Raster (3 × 2) nebeneinander. */
+  const FIGUR_RASTER = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1]];
   function figurPunkt(i, k, imGefaengnis) {
-    const v = [[-1, -1], [1, -1], [-1, 1], [1, 1]][k % 4];
+    const v = FIGUR_RASTER[k % 6];
     if (i === 10) {
-      if (imGefaengnis) return [E * (0.65 + v[0] * 0.14), 100 - E + E * (0.35 + v[1] * 0.14)];
-      const p = [[0.15, 0.62], [0.15, 0.38], [0.42, 0.86], [0.68, 0.86]][k % 4];
+      if (imGefaengnis) return [E * (0.65 + v[0] * 0.15), 100 - E + E * (0.35 + v[1] * 0.14)];
+      // "Nur zu Besuch": außen um die Zelle herum
+      const p = [[0.15, 0.62], [0.15, 0.38], [0.42, 0.86], [0.68, 0.86], [0.15, 0.86], [0.9, 0.86]][k % 6];
       return [E * p[0], 100 - E + E * p[1]];
     }
     let x, y;
@@ -84,7 +94,7 @@
     else if (i < 20) { x = 0.42 * E; y = 100 - E - (i - 10 - 0.5) * F; }
     else if (i < 30) { x = E + (i - 20 - 0.5) * F; y = 0.42 * E; }
     else { x = 100 - 0.42 * E; y = E + (i - 30 - 0.5) * F; }
-    return [x + v[0] * 0.24 * F, y + v[1] * 0.26 * F];
+    return [x + v[0] * 0.27 * F, y + v[1] * 0.26 * F];
   }
 
   /* ---------- Würfelaugen ---------- */
@@ -192,19 +202,24 @@
       this.sitze = {};
       SITZE.forEach(name => {
         const el = document.createElement('div');
-        el.className = 'sitz leer ' + (name === 'unten' || name === 'oben' ? 'ou' : 'lr');
+        el.className = 'sitz leer ' + (istOU(name) ? 'ou' : 'lr');
         el.dataset.sitz = name;
+        el.style.setProperty('--w', WINKEL[name] + 'deg');
+        // Hälfte der Kante, vom Spieler aus gesehen ('l'/'r'), nur an langen Seiten
+        if (SUITE.Sitze.sitz(name).rahmenTeil) el.dataset.rteil = SUITE.Sitze.sitz(name).rahmenTeil;
         el.innerHTML = '<div class="dialog"></div><div class="panel"></div>';
         document.body.appendChild(el);
         // Meldungen in einem eigenen, gleich gedrehten Rahmen UNTER den Dialogen,
         // damit sie nie einen Dialog eines anderen Spielers verdecken.
         const ebene = document.createElement('div');
-        ebene.className = 'sitz meldeebene ' + (name === 'unten' || name === 'oben' ? 'ou' : 'lr');
+        ebene.className = 'sitz meldeebene ' + (istOU(name) ? 'ou' : 'lr');
         ebene.dataset.sitz = name;
+        ebene.style.setProperty('--w', WINKEL[name] + 'deg');
+        if (el.dataset.rteil) ebene.dataset.rteil = el.dataset.rteil;
         ebene.innerHTML = '<div class="meldungen"></div>';
         document.body.appendChild(ebene);
         this.sitze[name] = {
-          el,
+          el, ebene,
           panel: el.querySelector('.panel'),
           dialog: el.querySelector('.dialog'),
           meldungen: ebene.querySelector('.meldungen')
@@ -215,35 +230,18 @@
     /* ========================= Touch-Eingabe ========================= */
 
     _tippenEinrichten() {
-      const laufend = new Map();   // pointerId → { key, grund, x, y, el }
-      const finden = ziel => ziel && ziel.closest && ziel.closest('[data-aktion],[data-grund]');
-
-      document.addEventListener('pointerdown', e => {
-        MONO.Ton.freischalten();
-        const el = finden(e.target);
-        if (!el) return;
-        laufend.set(e.pointerId, { key: el.dataset.key || '', grund: el.dataset.grund || null, x: e.clientX, y: e.clientY, el });
-        el.classList.add('gedrueckt');
+      // Gemeinsamer Baustein: Tipp zählt, wenn derselbe Knopf (gleicher
+      // data-key) unter dem Finger losgelassen wird – auch wenn die Anzeige
+      // den Knopf inzwischen neu gezeichnet hat.
+      SUITE.Touch.tippen(document, {
+        auswahl: '[data-aktion],[data-grund]',
+        schluessel: el => el.dataset.grund !== undefined ? 'grund|' + el.dataset.grund : (el.dataset.key || ''),
+        beiBeruehrung: () => MONO.Ton.freischalten(),
+        ausloesen: el => {
+          if (el.dataset.grund !== undefined) this._grundZeigen(el, el.dataset.grund);
+          else this._ausloesen(el.dataset.aktion, argsLesen(el.dataset.args));
+        }
       });
-
-      const ende = (e, abbrechen) => {
-        const a = laufend.get(e.pointerId);
-        if (!a) return;
-        laufend.delete(e.pointerId);
-        a.el.classList.remove('gedrueckt');
-        if (abbrechen) return;
-        // Gewischt statt getippt? Dann nichts auslösen.
-        if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > Math.max(30, window.innerHeight * 0.025)) return;
-        // Das Element unter dem Finger suchen. Falls die Anzeige sich in der
-        // Zwischenzeit neu aufgebaut hat, zählt der gleiche Knopf (gleicher Schlüssel).
-        const el = finden(document.elementFromPoint(e.clientX, e.clientY));
-        if (!el) return;
-        if (a.grund !== null) { if (el.dataset.grund === a.grund) this._grundZeigen(el, a.grund); return; }
-        if ((el.dataset.key || '') !== a.key) return;
-        this._ausloesen(el.dataset.aktion, argsLesen(el.dataset.args));
-      };
-      document.addEventListener('pointerup', e => ende(e, false));
-      document.addEventListener('pointercancel', e => ende(e, true));
       document.addEventListener('contextmenu', e => e.preventDefault());
     }
 
@@ -397,13 +395,46 @@
         this.cache.delete(st.panel); this.cache.delete(st.dialog);
         st.panel.innerHTML = ''; st.dialog.innerHTML = ''; st.dialog.className = 'dialog';
       });
-      document.body.classList.toggle('seiten-frei', spiel.z.spieler.every(s => s.sitz === 'unten' || s.sitz === 'oben'));
+      this._sitzeAnordnen(spiel.z.spieler.map(s => s.sitz));
       spiel.z.spieler.forEach(s => {
         const st = this.sitze[s.sitz];
         st.el.classList.remove('leer');
         st.el.style.setProperty('--sf', s.farbe);
       });
       this.render();
+    }
+
+    /* Wie viel Platz bekommt jeder Sitz? (nur Klassen setzen, Rest macht das CSS)
+       - halb:  an dieser langen Kante sitzen zwei → jeder bekommt eine Hälfte.
+       - neben: der Dialog (Besitzrechtkarte, Handel …) darf NEBEN das Brett,
+                weil an der kurzen Seite auf dieser Bildschirmseite niemand sitzt.
+                So bleibt das Brett frei.
+       - hoch:  der Dialog neben dem Brett darf die ganze Höhe nutzen, weil
+                kein anderer Dialog auf diese Bildschirmseite will. */
+    _sitzeAnordnen(belegt) {
+      const S = SUITE.Sitze;
+      const daneben = {};   // Bildschirmseite 'links'/'rechts' → Sitze, deren Dialog dorthin will
+      SITZE.forEach(id => {
+        const st = this.sitze[id], s = S.sitz(id);
+        const dabei = belegt.includes(id);
+        const halb = dabei && !!s.teil && belegt.includes(S.partner(id));
+        let seite = null;
+        if (dabei && istOU(id)) {
+          // Halbe Kante: Dialog auf die eigene Hälfte. Ganze Kante: vom Spieler aus rechts
+          // (unten → Bildschirm rechts, oben → Bildschirm links).
+          seite = halb ? s.teil : (s.kante === 'unten' ? 'rechts' : 'links');
+          if (belegt.includes(seite)) seite = null;            // dort sitzt jemand
+        }
+        if (seite) (daneben[seite] = daneben[seite] || []).push(id);
+        [st.el, st.ebene].forEach(el => {
+          el.classList.toggle('halb', halb);
+          el.classList.toggle('neben', !!seite);
+          el.classList.remove('hoch');
+        });
+      });
+      Object.values(daneben).forEach(liste => {
+        if (liste.length === 1) [this.sitze[liste[0]].el, this.sitze[liste[0]].ebene].forEach(el => el.classList.add('hoch'));
+      });
     }
 
     /* ===================== Ereignisse abspielen ===================== */
